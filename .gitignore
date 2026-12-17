@@ -1,0 +1,5 @@
+# Kalibrierung und Protokolle gehören zum Gerät, nicht ins Programm
+optis.json
+optis.json.neu
+opti-diagnose*.txt
+opti-rohwerte*.csv

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opti-Segelspiel</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d2a45; color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  canvas#c { display: block; width: 100vw; height: 100vh; }
+  #joins { position: fixed; top: 14px; right: 14px; display: flex; align-items: flex-start; gap: 10px; }
+  .join { background: #fff; color: #0d2a45; border-radius: 14px; padding: 12px; text-align: center; width: 190px; box-sizing: content-box; }
+  #join { cursor: pointer; }
+  .join canvas { width: 166px; height: 166px; image-rendering: pixelated; display: block; margin: 0 auto 6px; }
+  .join b { display: block; font-size: 16px; }
+  .join span { display: block; font-size: 12px; word-break: break-all; margin-top: 2px; }
+  #kioskInfo { position: fixed; top: 22px; left: 150px; font-size: 16px; font-weight: 600; padding: 8px 14px; border-radius: 10px;
+    background: rgba(8,24,42,.8); color: #ffd166; }
+  .kiosk, .kiosk * { cursor: none !important; }
+  #btnTrainer { position: fixed; top: 14px; left: 150px; font: inherit; font-size: 14px; padding: 8px 14px;
+    border-radius: 10px; border: 0; background: rgba(255,255,255,.16); color: #fff; cursor: pointer; }
+  #btnTrainer:hover { background: rgba(255,255,255,.28); }
+  #panel { position: fixed; top: 160px; left: 14px; width: 330px; max-height: calc(100vh - 300px); overflow: auto;
+    background: rgba(8,24,42,.95); border-radius: 14px; padding: 12px 14px 14px; }
+  #panel h3 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: #9fc3e6; }
+  #panel h3:first-child { margin-top: 0; }
+  #panel .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  #panel h4 { flex: 1 1 100%; margin: 6px 0 0; font-size: 12px; font-weight: 500; color: #7fa6cc; }
+  #panel h4:first-child { margin-top: 0; }
+  #panel button { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 9px; border: 0;
+    background: #1d4e7e; color: #fff; cursor: pointer; flex: 1 1 auto; }
+  #panel button:hover { background: #2a6aa8; }
+  #panel button.on { background: #f2c14e; color: #1b2a3a; }
+  #panel button:disabled { background: #0a1c30; color: #cfe3f7; cursor: default; }
+  #panel button.go { background: #2fbf71; color: #06281a; font-weight: 600; }
+  #panel p { margin: 8px 0 0; font-size: 12px; color: #9fc3e6; line-height: 1.4; }
+  #startOverlay { position: fixed; inset: 0; background: rgba(8,24,42,.82); display: flex; align-items: center;
+    justify-content: center; flex-direction: column; cursor: pointer; text-align: center; }
+  #startOverlay h1 { font-size: 46px; margin: 0 0 10px; font-weight: 700; }
+  #startOverlay p { font-size: 20px; margin: 4px 0; color: #cfe3f7; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="joins">
+  <div class="join" id="joinWifi" hidden>
+    <canvas id="qrWifi" width="10" height="10"></canvas>
+    <b>1. WLAN verbinden</b>
+    <span id="wifiName"></span>
+    <span id="wifiPass"></span>
+  </div>
+  <div class="join" id="join" title="Klicken: andere Netzwerk-Adresse probieren">
+    <canvas id="qr" width="10" height="10"></canvas>
+    <b id="joinTitle">Mitsegeln: QR-Code scannen</b>
+    <span id="url"></span>
+  </div>
+</div>
+<div id="kioskInfo" hidden></div>
+
+<button id="btnTrainer">Trainer (T)</button>
+<div id="panel" hidden>
+  <h3>ÜBUNG</h3>
+  <div class="row" id="modes"></div>
+  <div class="row" style="margin-top:6px">
+    <button data-act="race" class="go" id="btnRace" hidden>Startsignal (30 s)</button>
+  </div>
+  <div class="row" id="rowCoins" style="margin-top:6px" hidden>
+    <button data-act="coinDown">weniger</button>
+    <button id="lblCoins" disabled>Tonnen: 1</button>
+    <button data-act="coinUp">mehr</button>
+  </div>
+  <div class="row" id="rowFangen" style="margin-top:6px" hidden>
+    <button data-act="hunterDown">weniger</button>
+    <button id="lblHunters" disabled>Jäger: 1</button>
+    <button data-act="hunterUp">mehr</button>
+  </div>
+  <div class="row" id="rowCourse" style="margin-top:6px" hidden>
+    <button data-act="course" id="btnCourse">Kurs: Dreieck links herum</button>
+  </div>
+  <div class="row" id="rowEnc" style="margin-top:6px" hidden>
+    <button data-act="encEasy" id="btnEasy">Rolle anzeigen (leicht)</button>
+    <button data-act="encInner" id="btnInner">Innenraum an der Tonne</button>
+  </div>
+  <h3>ABLAUF</h3>
+  <div class="row">
+    <button data-act="pause" id="btnPause">Pause (Leertaste)</button>
+    <button data-act="reset">Neu aufstellen</button>
+  </div>
+  <h3>REGELN</h3>
+  <div class="row">
+    <button data-act="teams" id="btnTeams">Teams</button>
+    <button data-act="penalty" id="btnPenalty">Strafkringel</button>
+    <button data-act="dirty" id="btnDirty">Abwinde</button>
+    <button data-act="tack" id="btnTack">Wenden: leicht</button>
+    <button data-act="boatClass" id="btnClass">Boote: Optis</button>
+  </div>
+  <h3>WIND</h3>
+  <div class="row">
+    <button data-act="windL">⟲ drehen</button>
+    <button data-act="windR">drehen ⟳</button>
+    <button data-act="windDown">schwächer</button>
+    <button data-act="windUp">stärker</button>
+    <button data-act="autoShift" id="btnShift">Winddreher automatisch</button>
+    <button data-act="gust">Böe schicken</button>
+    <button data-act="autoGust" id="btnAutoGust">Böen automatisch</button>
+  </div>
+  <h3>ANSICHT</h3>
+  <div class="row">
+    <button data-act="hHints" id="btnHints">Trimm-Hilfe: Text</button>
+    <button data-act="hCone" id="btnCone">Wind-Kegel</button>
+    <button data-act="hLay" id="btnLay">Laylines</button>
+    <button data-act="hTracks" id="btnTracks">Kursspuren</button>
+    <button data-act="clearTracks">Spuren löschen</button>
+  </div>
+  <h3>MEHR</h3>
+  <div class="row">
+    <button data-act="replay" id="btnReplay">Wiederholung (R)</button>
+    <button data-act="qr" id="btnQr">QR-Code (Q)</button>
+    <button data-act="kb">Tastatur-Boot (K)</button>
+    <button data-act="bot">Computer-Boot dazu</button>
+    <button data-act="noBots">Computer-Boote weg</button>
+    <button data-act="botLvl" id="btnBotLvl">Computer-Boote: mittel</button>
+    <button data-act="calib" id="btnCalib">Fernbedienungen kalibrieren</button>
+    <button data-act="zero">Punkte auf null</button>
+    <button data-act="full">Vollbild (F)</button>
+  </div>
+  <p id="trainerInfo"></p>
+  <p>Tastatur-Boot: Pfeil links/rechts steuert, Pfeil runter holt die Schot dicht, Pfeil hoch fiert.
+  Trimm-Hilfe und Spotlight für einzelne Kinder gibt es im Trainer-Menü am Handy.</p>
+</div>
+
+<div id="startOverlay">
+  <h1>Opti-Segelspiel</h1>
+  <p>Klicken zum Starten</p>
+  <p style="font-size:15px;margin-top:18px">F = Vollbild · T = Trainer-Menü · Leertaste = Pause</p>
+</div>
+
+<script src="vendor/qrcode.js"></script>
+<script src="sim.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

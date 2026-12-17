@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Opti-Fernbedienung</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #0d2a45; color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  body { position: fixed; inset: 0; display: flex; flex-direction: column; height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+  /* Anmelden */
+  #joinScreen { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; touch-action: manipulation; }
+  #joinScreen h1 { margin: 0; font-size: 28px; }
+  #joinScreen p { margin: 0; color: #b9d4ee; font-size: 16px; text-align: center; }
+  #name { font: inherit; font-size: 22px; padding: 12px 14px; border-radius: 12px; border: 2px solid #3d6f9e; background: #fff; color: #0d2a45;
+    width: min(320px, 80vw); text-align: center; -webkit-user-select: text; user-select: text; }
+  #go { font: inherit; font-size: 22px; font-weight: 700; padding: 14px 28px; border-radius: 14px; border: 0; background: #2fbf71; color: #06281a; }
+  #err { color: #ff9a8a; min-height: 20px; font-size: 15px; text-align: center; }
+
+  /* Spielen */
+  #play { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #top { display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: #0a1c30; min-height: 32px; }
+  #dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; flex: none; }
+  #who { font-weight: 700; font-size: 16px; white-space: nowrap; }
+  #course { color: #b9d4ee; font-size: 15px; white-space: nowrap; overflow: hidden; }
+  #status { color: #ffd166; font-weight: 700; font-size: 15px; white-space: nowrap; }
+  #hint { flex: 1; text-align: center; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #cfe3f7; }
+  #hint.wait { color: #ffd166; }
+  #hint.info { color: #fff; background: #2a5a8c; border-radius: 8px; padding: 2px 8px; }
+  #pads { flex: 1; display: flex; min-height: 0; position: relative; }
+  .pad { flex: 1; position: relative; overflow: hidden; touch-action: none; }
+  #padT { border-right: 2px solid #0a1c30; background: #174a75; }
+  #padS { background: #1a5585; }
+  .pad .lbl { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-size: 15px; font-weight: 600; color: #cfe3f7; pointer-events: none; }
+  .pad .sub { position: absolute; left: 0; right: 0; text-align: center; font-size: 13px; color: #9fc3e6; pointer-events: none; }
+
+  /* Steuern: Schieber, rechts ist rechts */
+  #sTrack { position: absolute; left: 20px; right: 20px; top: 54%; height: 16px; margin-top: -8px; border-radius: 8px; background: #0a1c30; pointer-events: none; }
+  #sMid { position: absolute; left: 50%; top: 54%; width: 4px; height: 34px; margin: -17px 0 0 -2px; background: #3d6f9e; border-radius: 2px; pointer-events: none; }
+  #sKnob { position: absolute; left: 50%; top: 54%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; background: #e9c48a; border: 4px solid #5b4320; pointer-events: none;
+    display: flex; align-items: center; justify-content: center; font-size: 30px; color: #5b4320; font-weight: 700; }
+  #sL, #sR { position: absolute; top: 54%; margin-top: 58px; font-size: 14px; color: #9fc3e6; pointer-events: none; }
+  #sL { left: 20px; } #sR { right: 20px; }
+
+  /* Schot */
+  #track { position: absolute; left: 50%; top: 30px; bottom: 26px; width: 16px; margin-left: -8px; border-radius: 8px; background: #0a1c30; pointer-events: none; }
+  #rope { position: absolute; left: 50%; top: 30px; width: 6px; margin-left: -3px; background: #f1ead9; border-radius: 3px; pointer-events: none; }
+  #grip { position: absolute; left: 50%; width: 110px; height: 56px; margin-left: -55px; margin-top: -28px; border-radius: 16px; background: #ff7b54; border: 3px solid #7a2d16; pointer-events: none;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; color: #3a1206; }
+
+  /* Mittippen beim Ausweichen */
+  #vote { position: absolute; inset: 0; background: #0d2a45; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; touch-action: manipulation; }
+  #vote h2 { margin: 0; font-size: 22px; text-align: center; }
+  #voteBtns { display: flex; gap: 14px; width: 100%; max-width: 560px; }
+  #voteBtns button { flex: 1; font: inherit; font-size: 22px; font-weight: 700; padding: 22px 8px; border-radius: 16px; border: 5px solid transparent; }
+  #voteBtns button.sel { border-color: #fff; }
+  #voteBtns button:disabled { opacity: .55; }
+  #voteMsg { font-size: 17px; color: #cfe3f7; text-align: center; min-height: 44px; max-width: 560px; }
+  #voteMsg b { display: block; font-size: 22px; }
+  #voteMsg b.ok { color: #7be0a2; } #voteMsg b.no { color: #ff9a8a; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="joinScreen">
+  <h1>Opti-Segelspiel</h1>
+  <p>Wie heißt du?</p>
+  <input id="name" maxlength="12" autocomplete="off" autocapitalize="words" placeholder="Dein Name">
+  <button id="go">Leinen los</button>
+  <div id="err"></div>
+</div>
+
+<div id="play" hidden>
+  <div id="top"><div id="dot"></div><div id="who"></div><div id="hint" class="wait">Verbinde</div><div id="status"></div></div>
+  <div id="pads">
+    <div class="pad" id="padT">
+      <div class="lbl" style="left:14px;right:auto;text-align:left">Steuern</div>
+      <div id="sTrack"></div><div id="sMid"></div><div id="sKnob">↔</div>
+      <div id="sL">links</div><div id="sR">rechts</div>
+    </div>
+    <div class="pad" id="padS">
+      <div class="lbl" style="left:14px;right:auto;text-align:left">Schot</div>
+      <div class="sub" style="top:8px;left:auto;right:14px;text-align:right">auf</div>
+      <div class="sub" style="bottom:6px;left:auto;right:14px;text-align:right">dicht</div>
+      <div id="track"></div><div id="rope"></div><div id="grip">Schot</div>
+    </div>
+    <div id="vote" hidden>
+      <h2 id="voteQ">Wer muss ausweichen?</h2>
+      <div id="voteBtns"><button id="vA"></button><button id="vB"></button></div>
+      <div id="voteMsg">Tippe auf das Boot</div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/NoSleep.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+
+  var id = store.get('opti-id');
+  if (!id) {
+    id = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    store.set('opti-id', id);
+  }
+  var name = store.get('opti-name') || '';
+  $('name').value = name;
+
+  var joined = false, ws = null, version = '';
+  var steer = 0; // -1 links ... +1 rechts
+  var input = { r: 0, s: 0.5 }, sent = { r: 9, s: 9, t: 0 };
+
+  // ---------------------------------------------------------------- Verbindung
+  function setHint(txt, cls) {
+    var h = $('hint');
+    h.textContent = txt; h.className = cls || '';
+  }
+  function wsSend(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+  function connect() {
+    if (ws && ws.readyState <= 1) return;
+    try {
+      ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/?role=ctrl');
+    } catch (e) { setTimeout(connect, 1000); return; }
+    ws.onopen = function () {
+      if (joined) wsSend({ t: 'join', id: id, name: name });
+      sent.r = 9;
+    };
+    ws.onmessage = function (ev) {
+      var m;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.t === 'hello') { // nach einem Update die neue Fassung laden, aber niemanden beim Segeln stören
+        if (version && m.v && m.v !== version && !joined) location.reload();
+        version = m.v || version;
+      } else if (m.t === 'welcome') {
+        $('dot').style.background = m.color;
+        $('who').textContent = m.name + (m.colorName ? ' · ' + m.colorName : '');
+        setHint('', '');
+        buzz([40]);
+      } else if (m.t === 'kicked') {
+        joined = false;
+        $('play').hidden = true; $('joinScreen').hidden = false;
+        $('err').textContent = 'Der Trainer hat dein Boot herausgenommen';
+      } else if (m.t === 'wait') {
+        setHint('Warte auf das Spiel am Beamer', 'wait');
+      } else if (m.t === 'buzz') {
+        buzz(m.p);
+      } else if (m.t === 'ask') {
+        $('voteQ').textContent = m.q || 'Wer muss ausweichen?';
+        showVote(m.a, m.b);
+      } else if (m.t === 'askEnd') {
+        endVote(m);
+      } else if (m.t === 'askOff') {
+        $('vote').hidden = true;
+      } else if (m.t === 'fb') {
+        // Trimm-Hilfen gibt es nur am Beamer; hier stehen nur Spielmeldungen (Pause, Vorfahrt, Strafkringel)
+        $('status').textContent = m.st || '';
+        if (m.p) setHint('Pause', 'wait');
+        else if (m.f) setHint(m.h, 'info');
+        else setHint('', '');
+      }
+    };
+    ws.onclose = function () {
+      ws = null;
+      if (joined) setHint('Verbindung weg, versuche es wieder', 'wait');
+      setTimeout(connect, 1000);
+    };
+    ws.onerror = function () {};
+  }
+  connect();
+  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+  setInterval(function () {
+    if (!joined || !ws || ws.readyState !== 1) return;
+    var now = Date.now();
+    var changed = Math.abs(input.r - sent.r) > 0.004 || Math.abs(input.s - sent.s) > 0.004;
+    if (!changed && now - sent.t < 500) return;
+    sent.r = input.r; sent.s = input.s; sent.t = now;
+    wsSend({ t: 'in', r: Math.round(input.r * 1000) / 1000, s: Math.round(input.s * 1000) / 1000 });
+  }, 33);
+
+  // ---------------------------------------------------------------- Anmelden
+  var noSleep = null;
+  function join() {
+    name = $('name').value.replace(/[<>]/g, '').trim().slice(0, 12);
+    if (!name) { $('err').textContent = 'Gib einen Namen ein'; return; }
+    store.set('opti-name', name);
+    joined = true;
+    $('name').blur();
+    $('joinScreen').hidden = true; $('play').hidden = false;
+    setHint('Verbinde', 'wait');
+    wsSend({ t: 'join', id: id, name: name });
+    layout();
+    // Bildschirm wach halten
+    try {
+      if (!noSleep && typeof NoSleep === 'function') noSleep = new NoSleep();
+      if (noSleep) { var p = noSleep.enable(); if (p && p.catch) p.catch(function () {}); }
+    } catch (e) {}
+  }
+  $('go').addEventListener('click', join);
+  $('name').addEventListener('keydown', function (e) { if (e.key === 'Enter') join(); });
+  $('name').addEventListener('input', function () { $('err').textContent = ''; });
+
+  // ---------------------------------------------------------------- Steuern
+  var padT = $('padT'), knob = $('sKnob');
+  var tPtr = null, tStartX = 0, tStart = 0, springTimer = null;
+  function sRangePx() { return Math.max(40, padT.clientWidth / 2 - 20 - 44); }
+  function drawSteer() {
+    knob.style.transform = 'translateX(' + (steer * sRangePx()).toFixed(1) + 'px)';
+    input.r = -steer; // das Spiel rechnet mit der Pinne: Pinne links = Boot dreht rechts
+  }
+  function springBack() {
+    clearInterval(springTimer);
+    springTimer = setInterval(function () {
+      steer *= 0.6;
+      if (Math.abs(steer) < 0.02) { steer = 0; clearInterval(springTimer); }
+      drawSteer();
+    }, 16);
+  }
+  padT.addEventListener('pointerdown', function (e) {
+    if (tPtr !== null) return;
+    tPtr = e.pointerId; tStartX = e.clientX; tStart = steer;
+    clearInterval(springTimer);
+    try { padT.setPointerCapture(e.pointerId); } catch (x) {}
+    e.preventDefault();
+  });
+  padT.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== tPtr) return;
+    steer = clamp(tStart + (e.clientX - tStartX) / sRangePx(), -1, 1);
+    drawSteer();
+    e.preventDefault();
+  });
+  function tEnd(e) {
+    if (e.pointerId !== tPtr) return;
+    tPtr = null; springBack();
+  }
+  padT.addEventListener('pointerup', tEnd);
+  padT.addEventListener('pointercancel', tEnd);
+
+  // ---------------------------------------------------------------- Schot
+  var padS = $('padS'), grip = $('grip'), rope = $('rope');
+  var sPtr = null, sStartY = 0, sStartS = 0;
+  function sRange() { return Math.max(60, padS.clientHeight - 56 - 56); }
+  function drawSheet() {
+    // oben = auf (1), unten = dicht (0)
+    var y = 30 + 28 + (1 - input.s) * sRange();
+    grip.style.top = y + 'px';
+    rope.style.height = Math.max(0, y - 30) + 'px';
+  }
+  padS.addEventListener('pointerdown', function (e) {
+    if (sPtr !== null) return;
+    sPtr = e.pointerId; sStartY = e.clientY; sStartS = input.s;
+    try { padS.setPointerCapture(e.pointerId); } catch (x) {}
+    e.preventDefault();
+  });
+  padS.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== sPtr) return;
+    input.s = clamp(sStartS - (e.clientY - sStartY) / sRange(), 0, 1);
+    drawSheet();
+    e.preventDefault();
+  });
+  function sEnd(e) { if (e.pointerId === sPtr) sPtr = null; }
+  padS.addEventListener('pointerup', sEnd);
+  padS.addEventListener('pointercancel', sEnd);
+
+  // ---------------------------------------------------------------- Mittippen
+  function textOn(hex) {
+    var n = parseInt(String(hex).slice(1), 16) || 0;
+    var l = (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255;
+    return l > 0.6 ? '#0d2a45' : '#fff';
+  }
+  var voteOpen = false;
+  function showVote(a, b) {
+    voteOpen = true;
+    [['vA', a], ['vB', b]].forEach(function (p) {
+      var btn = $(p[0]);
+      btn.textContent = p[1].name; btn.style.background = p[1].color; btn.style.color = textOn(p[1].color);
+      btn.className = ''; btn.disabled = false;
+      btn.onclick = function () {
+        if (!voteOpen) return;
+        wsSend({ t: 'vote', v: p[1].id });
+        $('vA').className = ''; $('vB').className = ''; btn.className = 'sel';
+        $('voteMsg').textContent = 'Getippt: ' + p[1].name + '. Du kannst noch wechseln.';
+        buzz([20]);
+      };
+    });
+    $('voteMsg').textContent = 'Tippe auf das Boot';
+    $('vote').hidden = false;
+  }
+  function endVote(m) {
+    voteOpen = false;
+    $('vA').disabled = true; $('vB').disabled = true;
+    var msg = $('voteMsg');
+    msg.textContent = '';
+    var b = document.createElement('b');
+    b.textContent = m.ok === 1 ? 'Richtig getippt: 1 Punkt' : m.ok === 0 ? 'Das war es nicht' : 'Nicht getippt';
+    b.className = m.ok === 1 ? 'ok' : m.ok === 0 ? 'no' : '';
+    msg.appendChild(b);
+    msg.appendChild(document.createTextNode(m.text || ''));
+  }
+
+  function layout() { drawSteer(); drawSheet(); }
+  window.addEventListener('resize', layout);
+  window.addEventListener('orientationchange', function () { setTimeout(layout, 250); });
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && joined) connect();
+  });
+})();
+</script>
+</body>
+</html>

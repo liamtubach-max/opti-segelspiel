@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Opti-Segelspiel: Trainer</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #0d2a45; color: #fff; -webkit-user-select: none; user-select: none;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; touch-action: manipulation; }
+  body { display: flex; flex-direction: column; height: 100dvh; max-width: 600px; margin: 0 auto; }
+
+  /* Kopf: immer sichtbar */
+  #head { flex: none; padding: 10px 12px 10px; background: #0a1c30; }
+  #info { display: flex; align-items: baseline; gap: 8px; }
+  #now { font-size: 19px; font-weight: 700; }
+  #conn { font-size: 13px; color: #ffd166; margin-left: auto; text-align: right; }
+  #conn.ok { color: #7be0a2; }
+  #nowInfo { font-size: 13px; color: #9fc3e6; margin: 2px 0 8px; line-height: 1.35; }
+  #head .row button { min-height: 54px; font-size: 18px; }
+  #calCard { background: #16334f; border: 2px solid #f2c14e; border-radius: 14px; padding: 12px; margin-top: 10px; }
+  #calCard .st { font-size: 13px; color: #ffd166; }
+  #calCard .tx { font-size: 21px; font-weight: 700; margin: 4px 0 2px; }
+  #calCard .sb { font-size: 14px; color: #9fc3e6; margin-bottom: 10px; }
+
+  /* Inhalt des gewählten Reiters */
+  #body { flex: 1; overflow-y: auto; padding: 12px 12px 18px; -webkit-overflow-scrolling: touch; }
+  .page { display: none; }
+  .page.show { display: block; }
+  h2 { font-size: 13px; font-weight: 600; letter-spacing: .04em; color: #9fc3e6; margin: 18px 0 8px; text-transform: uppercase; }
+  h2:first-child { margin-top: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: inherit; font-size: 16px; padding: 12px 10px; min-height: 48px; border-radius: 12px; border: 0;
+    background: #1d4e7e; color: #fff; flex: 1 1 40%; }
+  button:active { background: #2a6aa8; }
+  button.on { background: #f2c14e; color: #1b2a3a; font-weight: 600; }
+  button.go { background: #2fbf71; color: #06281a; font-weight: 700; }
+  button.wide { flex-basis: 100%; }
+  .note { font-size: 13px; color: #9fc3e6; margin: 8px 2px 0; line-height: 1.4; }
+
+  /* Karte mit Einstellungen zur laufenden Übung */
+  #modeOpts { background: #16334f; border-radius: 14px; padding: 12px; margin-bottom: 6px; }
+  #modeOpts h2 { margin: 0 0 10px; }
+
+  /* Zeile mit Schalter: Name, kurze Erklärung, Schalter rechts */
+  .sw { display: flex; align-items: center; gap: 12px; background: #16334f; border-radius: 12px; padding: 12px; margin-bottom: 8px; }
+  .sw .t { flex: 1; }
+  .sw .t b { display: block; font-size: 16px; }
+  .sw .t span { display: block; font-size: 13px; color: #9fc3e6; margin-top: 2px; line-height: 1.35; }
+  .tog { flex: none; width: 56px; height: 32px; border-radius: 16px; background: #0a1c30; position: relative; transition: background .15s; }
+  .tog::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #9fc3e6; transition: left .15s, background .15s; }
+  .sw.on .tog { background: #2fbf71; }
+  .sw.on .tog::after { left: 28px; background: #fff; }
+
+  /* Auswahl aus mehreren Werten */
+  .seg { display: flex; background: #0a1c30; border-radius: 12px; padding: 4px; gap: 4px; }
+  .seg button { flex: 1 1 0; min-height: 42px; background: transparent; color: #cfe3f7; padding: 8px 4px; font-size: 15px; border-radius: 9px; }
+  .seg button.on { background: #f2c14e; color: #1b2a3a; }
+  .block { background: #16334f; border-radius: 12px; padding: 12px; margin-bottom: 8px; }
+  .block > b { display: block; font-size: 16px; margin-bottom: 2px; }
+  .block > span { display: block; font-size: 13px; color: #9fc3e6; margin-bottom: 10px; line-height: 1.35; }
+
+  .block input { display: block; width: 100%; font: inherit; font-size: 17px; padding: 12px; margin-bottom: 8px; border-radius: 10px;
+    border: 2px solid #3d6f9e; background: #fff; color: #0d2a45; -webkit-user-select: text; user-select: text; }
+
+  /* Opti-Fernbedienungen */
+  .opti { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #23476b; font-size: 15px; }
+  .opti b { flex: 1; }
+  .opti .c { font-size: 12px; color: #7be0a2; }
+  .opti .c.no { color: #ffd166; }
+  .bar { position: relative; width: 56px; height: 10px; border-radius: 5px; background: #0a1c30; flex: none; }
+  .bar i { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: #9fc3e6; }
+
+  /* Zahl mit minus/plus */
+  .num { display: flex; align-items: center; gap: 8px; }
+  .num button { flex: 0 0 56px; font-size: 24px; padding: 6px; }
+  .num output { flex: 1; text-align: center; font-size: 18px; font-weight: 600; }
+
+  #windBox { display: flex; align-items: center; gap: 14px; background: #0a1c30; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
+  #arrow { width: 56px; height: 56px; flex: none; }
+  #windTxt { font-size: 20px; font-weight: 600; }
+  #windSub { font-size: 13px; color: #9fc3e6; }
+
+  #boats { display: flex; flex-direction: column; gap: 8px; }
+  .boat { background: #16334f; border-radius: 12px; padding: 10px; }
+  .boat.off { opacity: .5; }
+  .boat.spot { outline: 3px solid #fff; }
+  .boat .l1 { display: flex; align-items: center; gap: 10px; }
+  .boat i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; flex: none; }
+  .boat b { font-size: 17px; }
+  .boat em { font-style: normal; color: #ffd166; font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .boat span { font-size: 14px; color: #b9d4ee; margin-left: auto; text-align: right; }
+  .boat span.bad { color: #ff9a8a; }
+  .boat .l2 { display: flex; gap: 6px; margin-top: 8px; }
+  .boat .l2 button { min-height: 40px; padding: 6px 8px; font-size: 14px; flex: 1 1 0; }
+  .boat .l2 button.out { background: #5a2a2a; flex: 0 0 64px; }
+  #none { color: #9fc3e6; font-size: 15px; }
+
+  /* Reiter unten */
+  #tabs { flex: none; display: flex; background: #0a1c30; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); gap: 4px; }
+  #tabs button { flex: 1 1 0; min-height: 50px; font-size: 14px; background: transparent; color: #9fc3e6; padding: 6px 2px; }
+  #tabs button.on { background: #1d4e7e; color: #fff; font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="head">
+  <div id="info"><div id="now">Trainer-Menü</div><div id="conn">Verbinde</div></div>
+  <div id="nowInfo"></div>
+  <div class="row" id="headRow">
+    <button data-a="pause" id="bPause">Pause</button>
+    <button data-a="reset">Neu aufstellen</button>
+    <button data-a="race" class="go wide" id="bRace" hidden>Startsignal (30 s)</button>
+  </div>
+  <div id="calCard" hidden>
+    <div class="st" id="calSt"></div>
+    <div class="tx" id="calTx"></div>
+    <div class="sb" id="calSb"></div>
+    <div class="row">
+      <button data-a="calBack" id="calBackB">Zurück</button>
+      <button data-a="calNext" id="calNextB" class="go">Weiter</button>
+      <button data-a="calib" class="wide" id="calStopB">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<div id="body">
+  <!-- Übung -->
+  <div class="page show" id="pUebung">
+    <div id="modeOpts" hidden>
+      <h2 id="optTitle">Einstellung zur Übung</h2>
+      <div id="optCourse" hidden>
+        <div class="row" id="courses"></div>
+        <p class="note">Bei echten Regatten werden die Bahnmarken normalerweise an Backbord gelassen.</p>
+      </div>
+      <div id="optCoins" class="num" hidden>
+        <button data-a="coinDown" aria-label="weniger">−</button><output id="lblCoins">Tonnen: 1</output><button data-a="coinUp" aria-label="mehr">+</button>
+      </div>
+      <div id="optHunters" class="num" hidden>
+        <button data-a="hunterDown" aria-label="weniger">−</button><output id="lblHunters">Jäger: 1</output><button data-a="hunterUp" aria-label="mehr">+</button>
+      </div>
+      <div id="optEnc" hidden>
+        <div class="sw" data-a="encEasy" id="swEasy" style="margin:0;background:#0d2a45">
+          <div class="t"><b>Rolle vorher anzeigen</b><span>Die beiden Fahrer sehen, wer ausweichen muss (leichte Stufe).</span></div><div class="tog"></div>
+        </div>
+        <div class="sw" data-a="encInner" id="swInner" style="margin:6px 0 0;background:#0d2a45">
+          <div class="t"><b>Innenraum an der Tonne</b><span>Auch Begegnungen an der Tonne (Raum geben). Aus: nur Begegnungen auf freiem Wasser.</span></div><div class="tog"></div>
+        </div>
+      </div>
+    </div>
+    <div id="modes"></div>
+  </div>
+
+  <!-- Regeln -->
+  <div class="page" id="pRegeln">
+    <div class="sw" data-a="penalty" id="swPen">
+      <div class="t"><b>Strafkringel</b><span>Bei Berührung dreht das Boot, das nach KVR hätte ausweichen müssen. Tonne berührt: auch ein Kringel. Ein Kringel ist eine Wende und direkt danach eine Halse (oder umgekehrt).</span></div><div class="tog"></div>
+    </div>
+    <div class="sw" data-a="dirty" id="swDirty">
+      <div class="t"><b>Abwinde</b><span>Wie echt: Hinter dem Segel liegt ein Windschatten (am Wind schräg nach achtern-Lee, vor dem Wind nach vorn), bis 35 % weniger Wind. In Luv knapp hinter einem Boot gibt es Rückwind. Wird als weiche Fahne angezeigt. Nicht beim Ausweichen.</span></div><div class="tog"></div>
+    </div>
+    <div class="block">
+      <b>Wenden und Halsen</b>
+      <span id="tackInfo"></span>
+      <div class="seg" id="segTack"><button data-set="tack" data-v="leicht">leicht</button><button data-set="tack" data-v="echt">echt</button></div>
+    </div>
+    <div class="block">
+      <b>Boote</b>
+      <span id="classInfo"></span>
+      <div class="seg" id="segClass"><button data-set="boatClass" data-v="opti">Optis</button><button data-set="boatClass" data-v="ilca">ILCAs</button></div>
+    </div>
+    <div class="sw" data-a="teams" id="swTeams">
+      <div class="t"><b>Teams</b><span>Zwei Teams, die Punkte der laufenden Übung werden zusammengezählt.</span></div><div class="tog"></div>
+    </div>
+  </div>
+
+  <!-- Wind -->
+  <div class="page" id="pWind">
+    <div id="windBox">
+      <svg id="arrow" viewBox="-24 -24 48 48"><g id="arrowG"><path d="M0 -18 L0 8" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M-9 6 L9 6 L0 20 Z" fill="#fff"/></g></svg>
+      <div><div id="windTxt"></div><div id="windSub">Der Pfeil zeigt, wohin der Wind am Beamer weht. Mehr Wind macht alle Boote schneller.</div></div>
+    </div>
+    <h2>Stärke</h2>
+    <div class="num"><button data-a="windDown" aria-label="schwächer">−</button><output id="lblWind">10 kn</output><button data-a="windUp" aria-label="stärker">+</button></div>
+    <h2>Richtung</h2>
+    <div class="row"><button data-a="windL">⟲ 15° drehen</button><button data-a="windR">15° drehen ⟳</button></div>
+    <div class="sw" data-a="autoShift" id="swShift" style="margin-top:8px">
+      <div class="t"><b>Winddreher automatisch</b><span>Der Wind dreht langsam und zufällig: meist nur um ±5°, ab und zu ein größerer Dreher bis 15°. Beim Regattastart hat er schon einen Winkel.</span></div><div class="tog"></div>
+    </div>
+    <h2>Böen</h2>
+    <div class="sw" data-a="autoGust" id="swGust">
+      <div class="t"><b>Böen automatisch</b><span>Dunkle Flecken ziehen übers Wasser, darin weht mehr Wind.</span></div><div class="tog"></div>
+    </div>
+    <div class="row"><button data-a="gust" class="wide">Jetzt eine Böe schicken</button></div>
+  </div>
+
+  <!-- Ansicht -->
+  <div class="page" id="pAnsicht">
+    <div class="block">
+      <b>Trimm-Hilfe für alle</b>
+      <span>Am Beamer: Text mit Hinweis, nur Farbe des Segels von grün bis rot, oder gar nichts. Für einzelne Kinder im Reiter „Boote".</span>
+      <div class="seg" id="segTrim"><button data-set="trim" data-v="0">aus</button><button data-set="trim" data-v="1">Farbe</button><button data-set="trim" data-v="2">Text</button></div>
+    </div>
+    <div class="sw" data-a="hCone" id="swCone">
+      <div class="t"><b>Wind-Kegel</b><span>Roter Bereich vor jedem Boot: dorthin kann man nicht segeln.</span></div><div class="tog"></div>
+    </div>
+    <div class="sw" data-a="hLay" id="swLay">
+      <div class="t"><b>Laylines</b><span>Gestrichelte Linien an Luvtonne und Ziel: ab hier liegt man die Tonne an (grün Steuerbordbug, rot Backbordbug). Drehen mit dem Wind mit.</span></div><div class="tog"></div>
+    </div>
+    <div class="sw" data-a="qr" id="swQr">
+      <div class="t"><b>QR-Code</b><span>Zum Mitsegeln am Beamer anzeigen.</span></div><div class="tog"></div>
+    </div>
+    <h2>Nachbesprechen</h2>
+    <div class="sw" data-a="hTracks" id="swTracks">
+      <div class="t"><b>Kursspuren</b><span>Jedes Boot zieht seine Spur hinter sich her.</span></div><div class="tog"></div>
+    </div>
+    <div class="row">
+      <button data-a="replay" id="bReplay" class="wide">Wiederholung der letzten 60 s</button>
+      <button data-a="clearTracks" class="wide">Spuren löschen</button>
+    </div>
+  </div>
+
+  <!-- Boote -->
+  <div class="page" id="pBoote">
+    <div id="boats"></div>
+    <div id="none">Noch niemand an Bord</div>
+    <p class="note">„Zeigen" hebt das Boot am Beamer hervor. „Trimm" stellt die Trimm-Hilfe nur für dieses Kind um.</p>
+    <h2>Opti-Fernbedienungen</h2>
+    <div class="block">
+      <b id="optiSt">Empfänger: –</b>
+      <span id="optiHint">Den Empfänger (ESP8266) per USB an den Laptop oder Pi stecken, er wird von selbst gefunden.</span>
+      <div id="optiList"></div>
+      <button data-a="calib" id="bCalib" class="wide" style="margin-top:8px">Alle Fernbedienungen kalibrieren</button>
+      <p class="note">Fünf Schritte ohne Zeitdruck: alle Fernbedienungen in die angesagte Stellung bringen (Pinne Mitte, ganz links,
+        ganz rechts, Schot dicht, Schot auf) und jeweils „Weiter" tippen. Am Beamer sieht man dabei jeden Opti als Balken.
+        Einmal reicht, es wird gespeichert (auf dem Laptop bzw. auf dem Pi). Fernbedienungen, die nicht bewegt wurden, behalten ihre alte Einstellung.</p>
+    </div>
+    <h2>Computer-Boote</h2>
+    <div class="row"><button data-a="bot">eins dazu</button><button data-a="noBots">alle weg</button></div>
+    <div class="block" style="margin-top:8px">
+      <b>Stärke der Computer-Boote</b>
+      <div class="seg" id="segBot" style="margin-top:8px"><button data-set="botLevel" data-v="0">schwach</button><button data-set="botLevel" data-v="1">mittel</button><button data-set="botLevel" data-v="2">stark</button></div>
+    </div>
+    <h2>Punkte</h2>
+    <div class="row"><button id="bZero" class="wide">Punkte auf null</button></div>
+  </div>
+
+  <!-- Raspberry Pi: nur sichtbar, wenn das Spiel auf dem Pi läuft -->
+  <div class="page" id="pPi">
+    <h2>Update</h2>
+    <div class="block">
+      <b id="sysVer">Version –</b>
+      <span id="sysMsg"></span>
+      <div class="row">
+        <button id="bSysCheck" class="wide">Nach Update suchen</button>
+        <button id="bSysInst" class="wide go" hidden>Installieren</button>
+        <button id="bSysBack" class="wide" hidden>Zurück zur vorigen Version</button>
+      </div>
+      <p class="note" id="sysNote"></p>
+    </div>
+    <h2 id="wifiTitle">WLAN</h2>
+    <div class="block">
+      <span id="wifiText"></span>
+      <input id="wSsid" placeholder="Name des WLANs" maxlength="32" autocomplete="off" autocapitalize="off">
+      <input id="wPass" placeholder="Passwort" maxlength="63" type="password" autocomplete="off">
+      <div class="row"><button id="bWifi" class="wide">Speichern</button></div>
+    </div>
+    <h2>Pi</h2>
+    <div class="row"><button id="bOff">Ausschalten</button><button id="bReboot">Neu starten</button></div>
+    <p class="note">Vor dem Ausstecken ausschalten und warten, bis die Lampe am Pi rot leuchtet.</p>
+  </div>
+</div>
+
+<div id="tabs">
+  <button data-tab="pUebung" class="on">Übung</button>
+  <button data-tab="pRegeln">Regeln</button>
+  <button data-tab="pWind">Wind</button>
+  <button data-tab="pAnsicht">Ansicht</button>
+  <button data-tab="pBoote" id="tabBoote">Boote</button>
+  <button data-tab="pPi" id="tabPi" hidden>Pi</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var ws = null, gotState = 0, LV = ['aus', 'Farbe', 'Text'], version = '';
+
+  function setConn(t, ok) { var e = $('conn'); if (e.textContent !== t) e.textContent = t; e.classList.toggle('ok', !!ok); }
+  function connect() {
+    if (ws && ws.readyState <= 1) return;
+    try {
+      ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/?role=trainer');
+    } catch (e) { setTimeout(connect, 1000); return; }
+    ws.onopen = function () { // der Pi hat ohne Internet keine richtige Uhr: ihm das Datum sagen
+      var d = new Date();
+      ws.send(JSON.stringify({ t: 'day', day: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }));
+    };
+    ws.onmessage = function (ev) {
+      var m;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.t === 'hello') { // nach einem Update die neue Fassung laden
+        if (version && m.v && m.v !== version) location.reload();
+        version = m.v || version; return;
+      }
+      if (m.t === 'sys') { renderSys(m); return; }
+      if (m.t === 'ok') setConn(m.display ? 'verbunden' : 'Spiel am Beamer ist noch nicht offen', m.display);
+      else if (m.t === 'state') { gotState = Date.now(); render(m); }
+    };
+    ws.onclose = function () { ws = null; setConn('Verbindung weg'); setTimeout(connect, 1000); };
+    ws.onerror = function () {};
+  }
+  function cmd(o) { o.t = 'cmd'; if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+  setInterval(function () {
+    if (ws && ws.readyState === 1 && Date.now() - gotState > 2500) setConn('Spiel am Beamer antwortet nicht');
+  }, 1000);
+
+  // ---------------------------------------------------------------- Reiter
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) {
+    b.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (x) { x.className = x === b ? 'on' : ''; });
+      Array.prototype.forEach.call(document.querySelectorAll('.page'), function (p) { p.className = 'page' + (p.id === b.getAttribute('data-tab') ? ' show' : ''); });
+      $('body').scrollTop = 0;
+    });
+  });
+
+  // ---------------------------------------------------------------- Anzeige
+  var modesBuilt = '', coursesBuilt = '', boatsKey = '';
+  // nur ändern, was sich wirklich geändert hat: sonst baut das Handy alle halbe Sekunde alles neu auf und es flackert
+  var optiHtml = null;
+  function hid(e, v) { v = !!v; if (e.hidden !== v) e.hidden = v; }
+  function txt(e, v) { v = v == null ? '' : String(v); if (e.textContent !== v) e.textContent = v; }
+  function on(id, v) { $(id).classList.toggle('on', !!v); }
+  function seg(id, v) {
+    Array.prototype.forEach.call($(id).children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === String(v)); });
+  }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function render(s) {
+    setConn('verbunden', true);
+    // Übungen, gruppiert
+    var key = s.modes.map(function (m) { return m.k; }).join();
+    if (key !== modesBuilt) {
+      modesBuilt = key;
+      var box = $('modes'), row = null, grp = null;
+      box.textContent = '';
+      s.modes.forEach(function (m) {
+        if (m.g !== grp) {
+          grp = m.g;
+          var h = document.createElement('h2'); h.textContent = m.g || ''; box.appendChild(h);
+          row = document.createElement('div'); row.className = 'row'; box.appendChild(row);
+        }
+        var b = document.createElement('button');
+        b.textContent = m.n; b.setAttribute('data-mode', m.k);
+        b.addEventListener('click', function () { cmd({ a: 'mode', m: m.k }); });
+        row.appendChild(b);
+      });
+    }
+    var cur = '';
+    Array.prototype.forEach.call(document.querySelectorAll('#modes button'), function (b) {
+      var is = b.getAttribute('data-mode') === s.mode;
+      b.classList.toggle('on', is);
+      if (is) cur = b.textContent;
+    });
+    txt($('now'), cur + (s.paused ? ' (Pause)' : ''));
+    txt($('nowInfo'), s.modeInfo || '');
+    txt($('bPause'), s.paused ? 'Weiter' : 'Pause');
+    on('bPause', s.paused);
+    hid($('bRace'), !s.isRace);
+    txt($('bRace'), s.race === 'count' ? 'Start in ' + s.raceT + ' s (neu starten)' : s.race === 'idle' ? 'Startsignal (30 s)' : 'Neues Startsignal (30 s)');
+
+    // Einstellungen zur laufenden Übung
+    var opt = { dreieck: 'optCourse', sammeln: 'optCoins', fangen: 'optHunters', ausweichen: 'optEnc' }[s.mode];
+    ['optCourse', 'optCoins', 'optHunters', 'optEnc'].forEach(function (id) { hid($(id), id !== opt); });
+    hid($('modeOpts'), !opt);
+    txt($('optTitle'), 'Einstellung für ' + cur);
+    var ck = (s.courses || []).map(function (c) { return c.k; }).join();
+    if (ck !== coursesBuilt) {
+      coursesBuilt = ck; txt($('courses'), '');
+      (s.courses || []).forEach(function (c) {
+        var b = document.createElement('button'); b.className = 'wide'; b.textContent = c.n; b.setAttribute('data-v', c.k);
+        b.addEventListener('click', function () { cmd({ a: 'set', id: 'course', m: c.k }); });
+        $('courses').appendChild(b);
+      });
+    }
+    seg('courses', s.courseKey);
+    txt($('lblCoins'), 'Tonnen: ' + s.coinN);
+    txt($('lblHunters'), 'Jäger: ' + s.hunters);
+    on('swEasy', s.easy);
+    on('swInner', s.inner);
+
+    // Regeln
+    on('swPen', s.pen); on('swDirty', s.dirty); on('swTeams', s.teams);
+    seg('segTack', s.tack ? 'leicht' : 'echt');
+    txt($('tackInfo'), s.tack
+      ? 'Leicht: Im Wind wirkt das Ruder auch ohne Fahrt, und der Bug fällt schnell von selbst ab. Halse geht von allein.'
+      : 'Echt: Die Wende braucht etwas Schwung. Ohne Fahrt wirkt das Ruder nicht, rückwärts andersherum (oder wricken). Für die Halse kurz an der Schot ziehen, sonst Patenthalse.');
+
+    seg('segClass', s.boatClass);
+    txt($('classInfo'), s.boatClass === 'ilca'
+      ? 'ILCA: schneller, läuft etwas höher am Wind, dreht in größerem Bogen und gleitet länger. Der Rumpf ist länger.'
+      : 'Opti: wendig und etwas langsamer.');
+
+    // Wind
+    var rot = 'rotate(' + s.wind.dir + ')';
+    if ($('arrowG').getAttribute('transform') !== rot) $('arrowG').setAttribute('transform', rot);
+    txt($('windTxt'), 'Wind ' + s.wind.speed + ' kn');
+    txt($('lblWind'), s.wind.speed + ' kn');
+    on('swShift', s.shift); on('swGust', s.auto);
+
+    // Ansicht
+    seg('segTrim', s.help.trim);
+    on('swCone', s.help.cone); on('swQr', s.qr); on('swTracks', s.help.tracks); on('swLay', s.help.lay);
+    on('bReplay', s.replay);
+    txt($('bReplay'), s.replay ? 'Wiederholung beenden' : 'Wiederholung der letzten 60 s');
+
+    // Opti-Fernbedienungen
+    var oz = s.optis || { st: 'start', list: [] }, ol = oz.list || [];
+    var ST = { ok: 'Empfänger verbunden' + (oz.port ? ' (' + oz.port + ')' : ''), search: 'Empfänger wird gesucht …',
+      none: 'Kein Empfänger gefunden', nolib: 'Funk-Teil fehlt', quiet: 'Empfänger antwortet nicht mehr', start: 'Empfänger: –' };
+    txt($('optiSt'), (ST[oz.st] || oz.st) + (oz.st === 'ok' ? ' · ' + ol.length + (ol.length === 1 ? ' Opti' : ' Optis') : ''));
+    txt($('optiHint'), oz.st === 'nolib' ? 'Im Spiel-Ordner einmal „npm install" ausführen (Internet nötig), dann neu starten.'
+      : oz.st === 'quiet' ? 'Empfänger kurz abziehen und wieder einstecken. Kommt das öfter vor, das Startfenster ansehen.'
+      : oz.st === 'ok' ? (ol.length ? 'Balken: Pinne (Mitte = gerade) und Schot (links = dicht).' : 'Noch kein Opti zu hören. Sind die Fernbedienungen eingesteckt?')
+      : 'Den Empfänger (ESP8266) per USB an den Laptop oder Pi stecken, er wird von selbst gefunden.');
+    var oh = '';
+    ol.forEach(function (o) {
+      var p = Math.max(-1, Math.min(1, o.p)), w = Math.abs(p) * 50, l = p < 0 ? 50 - w : 50;
+      oh += '<div class="opti"><b>' + esc(o.name) + (o.loss > 3 ? ' <span class="c no">' + o.loss + ' % Funkverlust</span>' : '') + (o.wk ? ' <span class="c no">Wackelkontakt ' + esc(o.wk) + '</span>' : '') + '</b><span class="c' + (o.cal ? '' : ' no') + '">' + (o.cal ? 'kalibriert' : 'nicht kalibriert') + '</span>' +
+        '<div class="bar"><i style="left:' + l + '%;width:' + Math.max(4, w) + '%"></i></div>' +
+        '<div class="bar"><i style="left:0;width:' + Math.max(4, Math.min(1, o.s) * 100) + '%"></i></div></div>';
+    });
+    if (oh !== optiHtml) { optiHtml = oh; $('optiList').innerHTML = oh; } // nur neu zeichnen, wenn sich etwas ändert
+    txt($('bCalib'), s.cal ? 'Kalibrierung abbrechen' : 'Alle Fernbedienungen kalibrieren');
+    var ci = s.cal;
+    hid($('calCard'), !ci);
+    hid($('headRow'), !!ci); // während des Kalibrierens keine Pause-/Weiter-Knöpfe, die man verwechseln kann
+    if (ci) {
+      txt($('calSt'), ci.done ? 'Kalibrierung' : ci.i ? 'Kalibrieren: Schritt ' + ci.i + ' von ' + ci.n : 'Kalibrieren');
+      txt($('calTx'), ci.text || '');
+      txt($('calSb'), ci.sub || '');
+      txt($('calNextB'), ci.done ? 'Fertig' : 'Weiter');
+      hid($('calBackB'), !!ci.done || !ci.i || ci.i < 2);
+      hid($('calStopB'), !!ci.done);
+    }
+    $('bCalib').classList.toggle('on', !!s.cal);
+
+    // Boote
+    seg('segBot', s.botLevel);
+    txt($('tabBoote'), 'Boote (' + s.boats.length + ')');
+    var bk = s.boats.map(function (b) { return b.id; }).join(), list = $('boats');
+    if (bk !== boatsKey) { // nur neu aufbauen, wenn sich die Boote ändern, damit die Knöpfe tippbar bleiben
+      boatsKey = bk;
+      list.textContent = '';
+      s.boats.forEach(function (b) {
+        var el = document.createElement('div'); el.className = 'boat';
+        el.innerHTML = '<div class="l1"><i></i><b></b><em></em><span></span></div>' +
+          '<div class="l2"><button class="sp">Zeigen</button><button class="lv"></button><button class="out">Raus</button></div>';
+        el.querySelector('.sp').addEventListener('click', function () { cmd({ a: 'spot', id: b.id }); });
+        el.querySelector('.lv').addEventListener('click', function () { cmd({ a: 'trimLv', id: b.id }); });
+        el.querySelector('.out').addEventListener('click', function () { if (confirm(b.name + ' aus dem Spiel nehmen?')) cmd({ a: 'kick', id: b.id }); });
+        list.appendChild(el);
+      });
+    }
+    hid($('none'), s.boats.length > 0);
+    s.boats.forEach(function (b, i) {
+      var el = list.children[i];
+      if (!el) return;
+      el.classList.toggle('off', !b.on); el.classList.toggle('spot', !!b.spot);
+      el.querySelector('i').style.background = b.color;
+      txt(el.querySelector('b'), b.name + (b.kind === 'bot' ? ' (Computer)' : b.rm ? ' (Fernbedienung)' : ''));
+      txt(el.querySelector('em'), '★ ' + b.total);
+      var st = el.querySelector('span');
+      txt(st, !b.on ? 'getrennt' : b.hint || '');
+      st.classList.toggle('bad', !!(b.on && !b.ok));
+      el.querySelector('.sp').classList.toggle('on', !!b.spot);
+      txt(el.querySelector('.lv'), 'Trimm: ' + (b.lv == null ? 'wie alle' : LV[b.lv]));
+    });
+  }
+
+  // ---------------------------------------------------------------- Raspberry Pi
+  function renderSys(m) {
+    var busy = m.state === 'busy';
+    hid($('tabPi'), false);
+    txt($('sysVer'), 'Version ' + (m.v || '?'));
+    txt($('sysMsg'), m.msg || 'Noch nicht nach Updates gesucht.');
+    txt($('sysNote'), m.hotspot
+      ? 'Mit Netzwerkkabel läuft das Spiel beim Suchen weiter. Ohne Kabel geht der Pi dafür kurz in das WLAN unten, die Handys sind dann etwa eine Minute getrennt. Die Opti-Fernbedienungen stört das nicht.'
+      : 'Das Spiel läuft beim Suchen weiter. Erst beim Installieren startet es kurz neu.');
+    txt($('wifiTitle'), m.hotspot ? 'WLAN für Updates' : 'WLAN eintragen');
+    txt($('wifiText'), m.hotspot
+      ? 'Zum Beispiel das Vereins-WLAN oder der Hotspot deines Handys. Wird nur für Updates benutzt.'
+      : 'Nur nötig, wenn der Pi das WLAN noch nicht kennt, zum Beispiel nach einer Einrichtung zu Hause. Er verbindet sich dann im Verein von selbst.');
+    $('bSysCheck').disabled = $('bSysInst').disabled = $('bSysBack').disabled = busy;
+    txt($('bSysCheck'), busy ? 'Bitte warten …' : 'Nach Update suchen');
+    hid($('bSysInst'), !m.ready || busy); txt($('bSysInst'), 'Version ' + m.ready + ' installieren');
+    hid($('bSysBack'), !m.prev || busy); txt($('bSysBack'), 'Zurück zu Version ' + m.prev);
+  }
+  function sys(o) { o.t = 'sys'; if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+  $('bSysCheck').addEventListener('click', function () { sys({ a: 'check' }); });
+  $('bSysInst').addEventListener('click', function () { if (confirm('Jetzt installieren? Das Spiel startet dabei neu (wenige Sekunden).')) sys({ a: 'install' }); });
+  $('bSysBack').addEventListener('click', function () { if (confirm('Zurück zur vorigen Version? Das Spiel startet dabei neu.')) sys({ a: 'rollback' }); });
+  $('bWifi').addEventListener('click', function () {
+    sys({ a: 'wifi', ssid: $('wSsid').value, pass: $('wPass').value }); $('wPass').value = '';
+  });
+  $('bOff').addEventListener('click', function () { if (confirm('Den Pi ausschalten?')) sys({ a: 'off' }); });
+  $('bReboot').addEventListener('click', function () { if (confirm('Den Pi neu starten?')) sys({ a: 'reboot' }); });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-a]'), function (b) {
+    b.addEventListener('click', function () { cmd({ a: b.getAttribute('data-a') }); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-set]'), function (b) {
+    b.addEventListener('click', function () { cmd({ a: 'set', id: b.getAttribute('data-set'), m: b.getAttribute('data-v') }); });
+  });
+  $('bZero').addEventListener('click', function () { if (confirm('Alle Punkte auf null setzen?')) cmd({ a: 'zero' }); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) connect(); });
+  connect();
+})();
+</script>
+</body>
+</html>

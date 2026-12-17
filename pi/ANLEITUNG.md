@@ -1,0 +1,84 @@
+# Opti-Segelspiel auf dem Raspberry Pi 5
+
+Danach gilt: Strom und HDMI rein, das Spiel läuft. Pi und Handys sind zusammen im Vereins-WLAN. Neue Versionen lädt der Pi
+von GitHub, installiert wird auf Knopfdruck im Trainer-Menü.
+
+## Das brauchst du
+
+- Raspberry Pi 5 mit Active Cooler und dem 27-W-Netzteil
+- microSD-Karte, mindestens 16 GB
+- Kabel Micro-HDMI auf HDMI
+- den Empfänger (ESP8266) mit mindestens 1 m USB-Kabel
+- Name und Passwort vom Vereins-WLAN (oder ein Netzwerkkabel zum Vereinsnetz, das ist noch stabiler)
+
+## Einrichten (einmal, etwa 20 Minuten)
+
+1. Öffne am Laptop den **Raspberry Pi Imager**.
+2. Wähle **Raspberry Pi OS (64-bit)**. Nimm nicht „Lite“, der Desktop wird gebraucht.
+3. Trage in den Einstellungen ein: Hostname `opti`, Benutzer, Passwort und das WLAN, in dem du gerade bist. Schalte SSH ein.
+4. Schreibe die Karte, steck sie in den Pi und schalte ihn ein.
+5. Öffne am Pi das Terminal, oder verbinde dich mit `ssh <Benutzer>@opti.local`.
+6. Gib ein:
+
+   ```
+   curl -fsSL https://raw.githubusercontent.com/liamtubach-max/opti-segelspiel/main/pi/install.sh | sudo bash
+   ```
+
+7. Wenn „Fertig“ dasteht: `sudo reboot`
+8. Steck den Empfänger in eine **schwarze** USB-Buchse (USB 2). Leg ihn mindestens 1 m vom Pi weg.
+9. Kalibriere die Fernbedienungen einmal neu (Trainer-Menü, Boote).
+10. Hast du den Pi zu Hause eingerichtet? Dann trag noch zu Hause das Vereins-WLAN ein: Trainer-Menü, Reiter **Pi**, **WLAN
+    eintragen**. Im Verein verbindet er sich damit von selbst.
+
+Ohne GitHub geht es auch: Spiel-Ordner auf den Pi kopieren und dort `sudo bash pi/install.sh` starten. Dann kommt die
+Kalibrierung vom Laptop gleich mit.
+
+## Benutzen
+
+1. Handys ins Vereins-WLAN, dann den QR-Code am Beamer scannen.
+2. Trainer-Menü: Die Adresse steht oben am Beamer. Meist geht auch `http://opti.local/t`.
+3. Zum Schluss: Trainer-Menü, Reiter **Pi**, **Ausschalten**. Wenn die Lampe am Pi rot leuchtet, Stecker ziehen.
+
+**Warnung:** Das Trainer-Menü hat keine PIN. Jeder im Vereins-WLAN, der die Adresse kennt, kann es öffnen und den Pi auch
+ausschalten.
+
+Öffnet der QR-Code keine Seite, obwohl das Handy im richtigen WLAN ist? Dann trennt der Router die Geräte voneinander
+(„Client-Isolation“, oft in Gastnetzen). Abschalten lassen oder den Pi ein eigenes WLAN machen lassen, siehe unten.
+
+## Updates
+
+1. Trainer-Menü, Reiter **Pi**, **Nach Update suchen**. Der Pi lädt die neue Version und probiert sie aus. Das Spiel läuft weiter.
+2. **Installieren** antippen. Das Spiel startet in wenigen Sekunden neu.
+
+- Der Pi sieht auch von selbst nach. Er lädt dann nur, installiert wird erst auf Knopfdruck.
+- Startet eine neue Version nicht, läuft nach spätestens einer Minute wieder die alte.
+- **Zurück zur vorigen Version** geht jederzeit, auch ohne Internet.
+- Punkte und Kalibrierung bleiben.
+- Das Programm in den Opti-Fernbedienungen und im Empfänger wird so **nicht** aktualisiert, nur per USB und Arduino IDE.
+
+## Eine neue Version veröffentlichen
+
+1. Änderungen machen und testen (`node test/sim-test.js`).
+2. In `package.json` die `version` erhöhen, zum Beispiel auf `0.7.1`. Ohne höhere Nummer passiert auf den Pis nichts.
+3. Nach GitHub hochladen, in den Zweig `main`, mit dem Ordner `node_modules`.
+
+## Ohne Vereins-WLAN: der Pi macht ein eigenes
+
+1. Stell in `/etc/opti-segelspiel.conf` `HOTSPOT="ja"` ein. Name und Passwort stehen in derselben Datei.
+2. Gib ein: `sudo bash /opt/opti-segelspiel/aktuell/pi/install.sh && sudo reboot`
+
+- Am Beamer stehen dann zwei QR-Codes: erst WLAN, dann Mitsegeln. Das Trainer-Menü ist `http://10.42.0.1/t`.
+- Die Handys kommen nur bis zum Pi, nicht ins Internet. Manche melden das, trotzdem verbunden bleiben.
+- Für Updates braucht der Pi ein Netzwerkkabel oder ein WLAN, das du im Reiter **Pi** einträgst.
+- Das eigene WLAN läuft auf 5 GHz, damit es die Fernbedienungen (2,4 GHz, Kanal 1) nicht stört. Wenn ein altes Handy es nicht
+  sieht, stell `HOTSPOT_BAND="bg"` und `HOTSPOT_CHANNEL="11"` ein.
+
+## Wenn etwas nicht geht
+
+| Was | Befehl |
+|---|---|
+| Läuft das Spiel? | `systemctl status opti-spiel` |
+| Meldungen vom Spiel | `journalctl -u opti-spiel -n 50` |
+| Meldungen vom Update | `journalctl -u 'opti-update@*' -n 50` |
+| Protokoll der Fernbedienungen | `/run/opti-segelspiel/opti-diagnose.txt` (weg nach dem Ausschalten) |
+| Vollbild verlassen | Tastatur anstecken, `Alt` + `F4`; nach 2 s öffnet es sich wieder |
