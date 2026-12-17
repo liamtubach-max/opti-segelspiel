@@ -109,6 +109,22 @@ Unit=opti-update@auto.service
 WantedBy=timers.target
 E
 
+put /etc/systemd/system/opti-knopf.service 644 <<E
+[Unit]
+Description=Opti-Segelspiel: ein Druck auf den Einschaltknopf schaltet den Pi sauber aus
+
+[Service]
+ExecStart=/usr/bin/python3 $BASE/aktuell/pi/opti-knopf.py
+Restart=always
+RestartSec=5
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+
+[Install]
+WantedBy=multi-user.target
+E
+
 # genau diese Befehle darf das Spiel als root ausführen, sonst nichts
 put /etc/sudoers.d/opti-segelspiel 440 <<E
 $APP_USER ALL=(root) NOPASSWD: /usr/bin/systemctl start --no-block opti-update@check.service, /usr/bin/systemctl start --no-block opti-update@install.service, /usr/bin/systemctl start --no-block opti-update@rollback.service, /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/local/sbin/opti-wlan ""
@@ -132,5 +148,6 @@ fi
 
 mkdir -p "$DATA"; chown "$APP_USER:" "$DATA"
 systemctl daemon-reload
-systemctl enable opti-netz.service opti-spiel.service opti-update.timer >/dev/null 2>&1
+systemctl enable opti-netz.service opti-knopf.service opti-spiel.service opti-update.timer >/dev/null 2>&1
 systemctl start opti-netz.service
+systemctl restart opti-knopf.service || echo "Der Einschaltknopf-Dienst startet nicht (journalctl -u opti-knopf)."

@@ -37,13 +37,26 @@ Kalibrierung vom Laptop gleich mit.
 
 1. Handys ins Vereins-WLAN, dann den QR-Code am Beamer scannen.
 2. Trainer-Menü: Die Adresse steht oben am Beamer. Meist geht auch `http://opti.local/t`.
-3. Zum Schluss: Trainer-Menü, Reiter **Pi**, **Ausschalten**. Wenn die Lampe am Pi rot leuchtet, Stecker ziehen.
+3. Zum Schluss den Pi ausschalten, siehe unten.
 
 **Warnung:** Das Trainer-Menü hat keine PIN. Jeder im Vereins-WLAN, der die Adresse kennt, kann es öffnen und den Pi auch
 ausschalten.
 
 Öffnet der QR-Code keine Seite, obwohl das Handy im richtigen WLAN ist? Dann trennt der Router die Geräte voneinander
 („Client-Isolation“, oft in Gastnetzen). Abschalten lassen oder den Pi ein eigenes WLAN machen lassen, siehe unten.
+
+## An und aus
+
+- **An:** Netzteil einstecken. Hängt der ausgeschaltete Pi noch am Strom: den Knopf neben der Lampe einmal drücken.
+- **Aus:** denselben Knopf einmal drücken. Oder im Trainer-Menü: Reiter **Pi**, **Ausschalten**.
+- **Warnung:** Stecker erst ziehen, wenn die Lampe am Pi rot leuchtet. Sonst kann die SD-Karte kaputtgehen.
+- Halte den Knopf nicht lange gedrückt. Das schaltet hart aus, wie Stecker ziehen.
+
+### Eigener Taster
+
+Der Pi 5 hat für einen Taster zwei Lötpunkte mit der Beschriftung **J2**, am Platinenrand neben dem Stecker für die
+Uhren-Batterie. Nimm einen Taster, der nur beim Drücken verbindet (Schließer), keinen Schalter, der einrastet. Er macht
+dasselbe wie der Knopf auf der Platine. Die Polung ist egal. Setz ihn so, dass Kinder nicht aus Versehen drankommen.
 
 ## Updates
 
@@ -81,4 +94,5 @@ ausschalten.
 | Meldungen vom Spiel | `journalctl -u opti-spiel -n 50` |
 | Meldungen vom Update | `journalctl -u 'opti-update@*' -n 50` |
 | Protokoll der Fernbedienungen | `/run/opti-segelspiel/opti-diagnose.txt` (weg nach dem Ausschalten) |
+| Meldungen vom Einschaltknopf | `journalctl -u opti-knopf -n 20` |
 | Vollbild verlassen | Tastatur anstecken, `Alt` + `F4`; nach 2 s öffnet es sich wieder |

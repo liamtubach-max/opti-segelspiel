@@ -1,4 +1,4 @@
-# Opti-Segelspiel (Version 0.7.0)
+# Opti-Segelspiel
 
 Segel-Lernspiel für den Beamer. Jedes Kind steuert einen Opti mit Pinne und Schot,
 über das Handy oder über eine gedruckte Opti-Fernbedienung (ESP32-C3). Beides geht auch gemischt.

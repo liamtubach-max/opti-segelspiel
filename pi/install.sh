@@ -45,6 +45,7 @@ echo "== 1/5 Programme"
 P=""
 command -v node >/dev/null || P="$P nodejs"
 command -v curl >/dev/null || P="$P curl"
+command -v python3 >/dev/null || P="$P python3"
 command -v nft >/dev/null || [ -x /usr/sbin/nft ] || P="$P nftables"
 command -v chromium >/dev/null || command -v chromium-browser >/dev/null || P="$P chromium"
 [ -z "$P" ] || { apt-get update -q; DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends $P; }
