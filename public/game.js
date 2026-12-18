@@ -56,8 +56,8 @@
   // Hier die Maße: len = Rumpflänge, stern = Heck, till = Pinne, mast/sail = Mast und Baumlänge (Zeichen-Einheiten);
   // r/hl = Hitbox: halbe Breite und halbe Länge der Mittellinie (Welt-Einheiten); cd = Abstände Boot zu Boot
   var HULLS = {
-    opti: { n: 'Opti', pl: 'Optis', len: 46, stern: 22, till: 13, mast: -12, sail: 31, r: 10, hl: 12, cd: BS, label: 30 },
-    ilca: { n: 'ILCA', pl: 'ILCAs', len: 64, stern: 31, till: 15, mast: -16, sail: 41, r: 9.5, hl: 21, cd: BS * 1.2, label: 38 },
+    opti: { n: 'Opti', pl: 'Optis', len: 46, stern: 22, till: 13, mast: -12, sail: 31, r: 10, hl: 12, cd: BS, label: 30, cell: 48 },
+    ilca: { n: 'ILCA', pl: 'ILCAs', len: 64, stern: 31, till: 15, mast: -16, sail: 41, r: 9.5, hl: 21, cd: BS * 1.2, label: 38, cell: 62 },
   };
   var HULL = HULLS.opti, CD = HULL.cd;
   var ZONE = 3 * HULL.len * BOAT_SIZE; // Zone um die Tonnen: drei Bootslängen
@@ -540,7 +540,7 @@
   function loadInfo() {
     if (location.protocol === 'file:') { $('url').textContent = 'Server nicht gestartet'; return; }
     fetch('/info').then(function (r) { return r.json(); }).then(function (j) {
-      joinInfo.addrs = j.addresses || []; joinInfo.port = j.port; joinInfo.wifi = j.wifi || null;
+      joinInfo.addrs = j.addresses || []; joinInfo.port = j.port; joinInfo.wifi = j.wifi || null; grob.hz = j.hz || 0;
       if (joinInfo.addrs.length) {
         joinInfo.trainer = joinInfo.addrs[0] + portText() + '/t';
         $('trainerInfo').textContent = 'Trainer-Menü am Handy: ' + joinInfo.trainer;
@@ -1729,18 +1729,20 @@
   function drawDirtyAir() {
     var L = AIR.len * BL;
     players().filter(coverActive).forEach(function (a) {
-      var s = airSource(a), px = -s.ay, py = s.ax;
-      [[1, 0.06], [0.55, 0.07]].forEach(function (q) {
-        var w0 = AIR.w0 * BL * q[0], w1 = (AIR.w0 * BL + L * Math.tan(AIR.spread)) * q[0];
-        // hell wie glattes Wasser im Windloch (28.11.2026, Liam: Böen sind dunkel, Abwinde sollen sich davon abheben)
-        var g = ctx.createLinearGradient(s.x, s.y, s.x + s.ax * L, s.y + s.ay * L);
-        g.addColorStop(0, 'rgba(215,236,255,0)'); g.addColorStop(0.1, 'rgba(215,236,255,' + q[1] + ')');
-        g.addColorStop(0.45, 'rgba(215,236,255,' + (q[1] * 0.6) + ')'); g.addColorStop(1, 'rgba(215,236,255,0)');
-        ctx.fillStyle = g; ctx.beginPath();
-        ctx.moveTo(s.x + px * w0, s.y + py * w0); ctx.lineTo(s.x + s.ax * L + px * w1, s.y + s.ay * L + py * w1);
-        ctx.lineTo(s.x + s.ax * L - px * w1, s.y + s.ay * L - py * w1); ctx.lineTo(s.x - px * w0, s.y - py * w0);
-        ctx.closePath(); ctx.fill();
+      var s = airSource(a);
+      ctx.save(); ctx.translate(s.x + s.ax * L / 2, s.y + s.ay * L / 2); ctx.rotate(Math.atan2(s.ay, s.ax)); // Fahne zeigt hier nach +x
+      still('abwind' + BL, 0, 0, L / 2 + 2, false, function () {
+        [[1, 0.06], [0.55, 0.07]].forEach(function (q) {
+          var w0 = AIR.w0 * BL * q[0], w1 = (AIR.w0 * BL + L * Math.tan(AIR.spread)) * q[0];
+          // hell wie glattes Wasser im Windloch (28.11.2026, Liam: Böen sind dunkel, Abwinde sollen sich davon abheben)
+          var g = ctx.createLinearGradient(-L / 2, 0, L / 2, 0);
+          g.addColorStop(0, 'rgba(215,236,255,0)'); g.addColorStop(0.1, 'rgba(215,236,255,' + q[1] + ')');
+          g.addColorStop(0.45, 'rgba(215,236,255,' + (q[1] * 0.6) + ')'); g.addColorStop(1, 'rgba(215,236,255,0)');
+          ctx.fillStyle = g; ctx.beginPath();
+          ctx.moveTo(-L / 2, w0); ctx.lineTo(L / 2, w1); ctx.lineTo(L / 2, -w1); ctx.lineTo(-L / 2, -w0); ctx.closePath(); ctx.fill();
+        });
       });
+      ctx.restore();
     });
   }
   // Boot als Robbe von oben (Bug zeigt nach -y), mit einem Halstuch in der Bootsfarbe
@@ -1773,8 +1775,8 @@
     ctx.strokeStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.8, 0, 0, 7); ctx.stroke();
   }
-  function drawCritters() {
-    critters.forEach(function (c) {
+  function drawCritters() { critters.forEach(function (c, i) { cellPut('tier' + i, function () { drawCritter(c); }); }); }
+  function drawCritter(c) {
       if (c.k === 'fish') {
         // Sprung: kurzer Bogen, in der Mitte am höchsten (größer gezeichnet, Schatten wandert weg)
         var J = 0.9, p = clamp(c.t / J, 0, 1), dx = Math.cos(c.dir), dy = Math.sin(c.dir), L = 70;
@@ -1819,19 +1821,30 @@
         ctx.stroke();
         ctx.restore();
       }
-    });
   }
 
   // ------------------------------------------------------------------ Zeichnen
+  // Sicherheitsnetz auf dem Pi: Kommt er 6 s lang nicht auf die Bildrate des Bildschirms, zeichnet das Spiel etwas gröber (der
+  // Browser vergrößert es wieder). Das halbiert die Arbeit der Grafik fast. Gilt bis zum nächsten Neuladen.
+  var grob = { f: [1, 0.85, 0.72, 0.6], i: 0, n: 0, ab: 0, hz: 0 };
+  function grobCheck(now, fps, minDt) {
+    if (!kiosk || document.hidden || !state.started) { grob.ab = now + 5000; return; }
+    if (!grob.ab) grob.ab = now + 5000; // direkt nach dem Start ruckelt es immer kurz
+    if (now < grob.ab) return;
+    var soll = Math.min(60, grob.hz || (minDt > 0 && minDt < 25 ? 1000 / minDt : 0)); // 0 = unbekannt, dann nichts ändern
+    grob.n = soll >= 45 && fps < soll * 0.88 ? grob.n + 1 : 0;
+    if (grob.n >= 6 && grob.i < grob.f.length - 1) { grob.i++; grob.n = 0; grob.ab = now + 4000; resize(); }
+  }
   function resize() {
     view.dpr = Math.min(window.devicePixelRatio || 1, 2);
     view.cw = window.innerWidth; view.ch = window.innerHeight;
-    if (kiosk) view.dpr = Math.min(view.dpr, 1920 / view.cw); // 4K-Beamer: der Pi zeichnet trotzdem nur in Full HD
+    if (kiosk) view.dpr = Math.min(view.dpr, 1920 / view.cw) * grob.f[grob.i]; // 4K-Beamer: der Pi zeichnet trotzdem nur in Full HD
     canvas.width = Math.round(view.cw * view.dpr); canvas.height = Math.round(view.ch * view.dpr);
     // Windpfeil, Schriften, Listen und QR-Code haben feste Größen, gedacht für Full HD. Größere Bildschirme (18.12.2026, Liams
     // 4K-Fernseher): mitwachsen, sonst sind sie dort halb so groß. Kleinere bleiben, wie sie sind.
     view.u = Math.max(1, Math.min(view.cw / 1920, view.ch / 1080));
     document.documentElement.style.setProperty('--u', view.u.toFixed(3));
+    atlas = null; sheet = null; boxes = {}; boxN = 0; cards.key = ''; dial = null; // Zwischenbilder passen zur alten Größe
     view.barH = 0; // keine Leiste mehr unten: das Feld nutzt den ganzen Bildschirm
     view.s = Math.min(view.cw / W.w, (view.ch - view.barH) / W.h);
     view.ox = (view.cw - W.w * view.s) / 2;
@@ -1839,6 +1852,7 @@
   }
   function rr(x, y, w, h, r) {
     ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); return; } // die Grafik kennt diese Form, das ist viel schneller
     ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
     ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
     ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
@@ -1847,6 +1861,86 @@
   function textOutline(txt, x, y, fill) {
     ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(6,24,44,.85)'; ctx.lineJoin = 'round';
     ctx.strokeText(txt, x, y); ctx.fillStyle = fill || '#fff'; ctx.fillText(txt, x, y);
+  }
+
+  // ------------------------------------------------------------------ Zwischenbilder (18.12.2026)
+  // Gemessen am Pi 5: Grafik 99 %, nur 35-41 Bilder/s. Grund: Enthält ein Bild auch nur eine Linie mit runden Enden oder eine
+  // Kreislinie, glättet Chromium die ganze Leinwand vierfach. Rechtecke, Bilder, gerade Linien, gefüllte Kreise und Schrift
+  // kosten dagegen fast nichts. Darum gilt für alles, was auf die große Leinwand kommt: keine Kurven-Linien, keine runden Enden!
+  //   still()  Dinge, die immer gleich aussehen (Tonne, Pfeil, Ballon): einmal gezeichnet, dann nur noch aufgeklebt
+  //   cells    Dinge, die sich ständig ändern (Boote, Tiere, Blinken): am Anfang jedes Bildes auf eine kleine gemeinsame Leinwand,
+  //            danach auf den Bildpunkt genau aufgeklebt. Sie sehen deshalb genauso aus wie direkt gezeichnet.
+  var atlas = null, sheet = null, cellAt = {};
+  function world() { var k = view.s * view.dpr; ctx.setTransform(k, 0, 0, k, view.ox * view.dpr, view.oy * view.dpr); }
+  function layer(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return { c: c, x: c.getContext('2d'), w: w, h: h, px: 0, py: 0, rowH: 0, at: {} }; }
+  function place(L, n) { // nächster freier Platz n x n, zeilenweise
+    if (L.px + n > L.w) { L.px = 0; L.py += L.rowH; L.rowH = 0; }
+    if (n > L.w || L.py + n > L.h) return null;
+    var p = { x: L.px, y: L.py, n: n }; L.px += n; L.rowH = Math.max(L.rowH, n); return p;
+  }
+  // zeichnet fn (in Welt-Koordinaten um 0/0, Umkreis r) an x/y. whole: auf ganze Bildpunkte setzen (für Dinge, die stehen)
+  function still(key, x, y, r, whole, fn) {
+    var k = view.s * view.dpr;
+    if (!atlas) atlas = layer(2048, 1024);
+    var a = atlas.at[key];
+    if (a === undefined) {
+      a = atlas.at[key] = place(atlas, 2 * Math.ceil(r * k) + 4);
+      if (a) {
+        var big = ctx; ctx = atlas.x;
+        ctx.save(); ctx.setTransform(k, 0, 0, k, a.x + a.n / 2, a.y + a.n / 2); fn(); ctx.restore();
+        ctx = big;
+      }
+    }
+    if (!a) { ctx.save(); ctx.translate(x, y); fn(); ctx.restore(); return; }
+    if (whole) { x = (Math.round(x * k + view.ox * view.dpr) - view.ox * view.dpr) / k; y = (Math.round(y * k + view.oy * view.dpr) - view.oy * view.dpr) / k; }
+    ctx.drawImage(atlas.c, a.x, a.y, a.n, a.n, x - a.n / 2 / k, y - a.n / 2 / k, a.n / k, a.n / k);
+  }
+  function cellsDraw(jobs) { // jobs: { key, x, y, r, fn }, fn zeichnet in Welt-Koordinaten
+    cellAt = {};
+    if (!jobs.length) return;
+    var k = view.s * view.dpr, L = { w: k > 1.3 ? 2048 : 1024, h: 4096, px: 0, py: 0, rowH: 0 };
+    jobs.forEach(function (j) { var p = place(L, 2 * Math.ceil(j.r * k) + 4); if (p) { p.job = j; cellAt[j.key] = p; } });
+    var need = Math.min(4096, Math.ceil((L.py + L.rowH) / 128) * 128);
+    if (!sheet || sheet.w !== L.w || sheet.h < need) sheet = layer(L.w, need);
+    var big = ctx; ctx = sheet.x;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, sheet.w, L.py + L.rowH);
+    for (var key in cellAt) {
+      var c = cellAt[key], j = c.job;
+      c.dx = Math.floor(view.ox * view.dpr + j.x * k - c.n / 2); c.dy = Math.floor(view.oy * view.dpr + j.y * k - c.n / 2);
+      ctx.save(); ctx.setTransform(k, 0, 0, k, c.x - c.dx + view.ox * view.dpr, c.y - c.dy + view.oy * view.dpr); j.fn(); ctx.restore();
+    }
+    ctx = big;
+  }
+  function cellPut(key, fn) { // aufkleben; hatte es keinen Platz, wie früher direkt zeichnen
+    var c = cellAt[key];
+    if (!c) { if (fn) { ctx.save(); fn(); ctx.restore(); } return; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(sheet.c, c.x, c.y, c.n, c.n, c.dx, c.dy, c.n, c.n);
+    world();
+  }
+  // Fläche mit runden Ecken (große lösen sonst auch die teure Glättung aus): je Größe und Farbe einmal zeichnen
+  var boxes = {}, boxN = 0;
+  function box(x, y, w, h, r, fill) {
+    var k = view.u * view.dpr, pw = Math.round(w * k), ph = Math.round(h * k), key = pw + '/' + ph + '/' + r + fill, b = boxes[key];
+    if (pw < 1 || ph < 1) return;
+    if (!b) {
+      if (++boxN > 40) { boxes = {}; boxN = 1; }
+      b = boxes[key] = layer(pw, ph);
+      var big = ctx; ctx = b.x; ctx.fillStyle = fill; rr(0, 0, pw, ph, r * k); ctx.fill(); ctx = big;
+    }
+    ctx.drawImage(b.c, Math.round(x * k) / k, Math.round(y * k) / k, pw / k, ph / k);
+  }
+  // gestrichelte Linie aus Rechtecken; nur der Teil im Spielfeld
+  function dashLine(x1, y1, x2, y2, on, off, w) {
+    var dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy); if (!L) return;
+    var t0 = 0, t1 = L; dx /= L; dy /= L;
+    [[x1, dx, W.w], [y1, dy, W.h]].forEach(function (q) {
+      if (Math.abs(q[1]) < 1e-6) return;
+      var a = -q[0] / q[1], b = (q[2] - q[0]) / q[1]; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
+    });
+    ctx.save(); ctx.translate(x1, y1); ctx.rotate(Math.atan2(dy, dx));
+    for (var t = Math.floor(t0 / (on + off)) * (on + off); t < t1; t += on + off) ctx.fillRect(t, -w / 2, Math.min(on, t1 - t), w);
+    ctx.restore();
   }
 
   var GUST_SHADE = { gust: 0.34, field: 0.38 }; // wie stark Böen und Windfelder das Wasser abdunkeln (0 … 1)
@@ -1910,28 +2004,28 @@
     ctx.save();
     ctx.translate(view.ox, view.oy); ctx.scale(view.s, view.s);
     ctx.beginPath(); ctx.rect(0, 0, W.w, W.h); ctx.clip();
-    var wx = -Math.sin(windDir), wy = Math.cos(windDir);
-    ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (var s = 0; s < streaks.length; s++) {
-      var k = streaks[s];
-      ctx.moveTo(k.x, k.y); ctx.lineTo(k.x + wx * k.l, k.y + wy * k.l);
-    }
-    ctx.stroke();
+    // Streifen als gedrehte Rechtecke (als eine große Linie kosteten sie eine ganze Bildfläche)
+    var si = Math.sin(windDir), co = Math.cos(windDir);
+    ctx.fillStyle = 'rgba(255,255,255,.13)'; ctx.rotate(windDir);
+    for (var s = 0; s < streaks.length; s++) { var k = streaks[s]; ctx.fillRect(k.x * co + k.y * si - 1, k.y * co - k.x * si, 2, k.l); }
     ctx.restore();
   }
 
   function drawBalloon(x, y, col, r, sx, sy) {
-    if (sx != null) { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(x, y + r); ctx.stroke(); }
-    ctx.fillStyle = col; ctx.strokeStyle = 'rgba(10,20,35,.6)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.ellipse(x, y, r * 0.85, r, 0, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(x - r * 0.3, y - r * 0.35, r * 0.22, r * 0.3, -0.5, 0, 7); ctx.fill();
+    if (sx != null) { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.2; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(x, y + r); ctx.stroke(); }
+    still('ballon' + col + r, x, y, r + 2, false, function () {
+      ctx.fillStyle = col; ctx.strokeStyle = 'rgba(10,20,35,.6)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(0, 0, r * 0.85, r, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(-r * 0.3, -r * 0.35, r * 0.22, r * 0.3, -0.5, 0, 7); ctx.fill();
+    });
   }
   function drawBuoy(x, y, label, col) {
-    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(x + 3, y + 4, 14, 0, 7); ctx.fill();
-    ctx.fillStyle = col || '#ffb703'; ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(x - 4, y - 4, 4, 0, 7); ctx.fill();
+    still('tonne' + (col || ''), x, y, 20, true, function () {
+      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(3, 4, 14, 0, 7); ctx.fill();
+      ctx.fillStyle = col || '#ffb703'; ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(-4, -4, 4, 0, 7); ctx.fill();
+    });
     if (label) {
       ctx.font = '600 23' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
       textOutline(label, x, y + 20);
@@ -1941,23 +2035,27 @@
   function drawRoundArrow(mk) {
     var sg = mk.side === 'bb' ? 1 : -1;
     var a0 = Math.atan2(mk.oy, mk.ox), a1 = a0 + sg * 1.5, a2 = a0 - sg * 1.5, R = 44;
-    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(mk.x, mk.y, R, a1, a2, sg > 0); ctx.stroke();
-    var ex = mk.x + Math.cos(a2) * R, ey = mk.y + Math.sin(a2) * R, td = a2 - sg * Math.PI / 2;
-    ctx.beginPath(); ctx.moveTo(ex + Math.cos(td) * 14, ey + Math.sin(td) * 14);
-    ctx.lineTo(ex + Math.cos(td + 2.5) * 10, ey + Math.sin(td + 2.5) * 10);
-    ctx.lineTo(ex + Math.cos(td - 2.5) * 10, ey + Math.sin(td - 2.5) * 10); ctx.closePath(); ctx.fill();
+    still('pfeil' + sg + a0.toFixed(2), mk.x, mk.y, R + 16, true, function () {
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, 0, R, a1, a2, sg > 0); ctx.stroke();
+      var ex = Math.cos(a2) * R, ey = Math.sin(a2) * R, td = a2 - sg * Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(ex + Math.cos(td) * 14, ey + Math.sin(td) * 14);
+      ctx.lineTo(ex + Math.cos(td + 2.5) * 10, ey + Math.sin(td + 2.5) * 10);
+      ctx.lineTo(ex + Math.cos(td - 2.5) * 10, ey + Math.sin(td - 2.5) * 10); ctx.closePath(); ctx.fill();
+    });
   }
   // Einfache Übungen: Bogen außen um die Tonne mit Spitzen an beiden Enden (die Richtung ist egal)
   function drawRoundArc(mk) {
     var a0 = Math.atan2(mk.oy, mk.ox), R = 46, w = 1.35;
-    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(mk.x, mk.y, R, a0 - w, a0 + w); ctx.stroke();
-    [-1, 1].forEach(function (q) {
-      var a = a0 + q * w, ex = mk.x + Math.cos(a) * R, ey = mk.y + Math.sin(a) * R, td = a + q * Math.PI / 2;
-      ctx.beginPath(); ctx.moveTo(ex + Math.cos(td) * 14, ey + Math.sin(td) * 14);
-      ctx.lineTo(ex + Math.cos(td + 2.5) * 10, ey + Math.sin(td + 2.5) * 10);
-      ctx.lineTo(ex + Math.cos(td - 2.5) * 10, ey + Math.sin(td - 2.5) * 10); ctx.closePath(); ctx.fill();
+    still('bogen' + a0.toFixed(2), mk.x, mk.y, R + 16, true, function () {
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, 0, R, a0 - w, a0 + w); ctx.stroke();
+      [-1, 1].forEach(function (q) {
+        var a = a0 + q * w, ex = Math.cos(a) * R, ey = Math.sin(a) * R, td = a + q * Math.PI / 2;
+        ctx.beginPath(); ctx.moveTo(ex + Math.cos(td) * 14, ey + Math.sin(td) * 14);
+        ctx.lineTo(ex + Math.cos(td + 2.5) * 10, ey + Math.sin(td + 2.5) * 10);
+        ctx.lineTo(ex + Math.cos(td - 2.5) * 10, ey + Math.sin(td - 2.5) * 10); ctx.closePath(); ctx.fill();
+      });
     });
   }
   // ------------------------------------------------------------------ Laylines
@@ -1995,7 +2093,7 @@
   function drawLaylines() {
     if (!state.help.lay) return;
     var w = state.wind.dir, a = layAngle(), L = 2600;
-    ctx.save(); ctx.lineWidth = 2.5; ctx.setLineDash([14, 10]);
+    ctx.save();
     layTargets().forEach(function (t) {
       // Steuerbordbug fährt mit Kurs w - a auf die Tonne zu, Backbordbug mit w + a; die Layline liegt rückwärts davon
       [[w - a, 'rgba(120,230,140,.55)'], [w + a, 'rgba(255,120,120,.55)']].forEach(function (q) {
@@ -2003,42 +2101,38 @@
         if (!t.both) { // nur die Layline, die vom Linienende nach außen zeigt
           if ((dx * t.ux + dy * t.uy) * t.side <= 0) return;
         }
-        ctx.strokeStyle = q[1];
-        ctx.beginPath(); ctx.moveTo(t.p.x, t.p.y); ctx.lineTo(t.p.x + dx * L, t.p.y + dy * L); ctx.stroke();
+        ctx.fillStyle = q[1]; dashLine(t.p.x, t.p.y, t.p.x + dx * L, t.p.y + dy * L, 14, 10, 2.5);
       });
     });
     ctx.restore();
+  }
+  function drawZone(mk, al) {
+    still('zone' + al + ZONE, mk.x, mk.y, ZONE + 2, true, function () {
+      ctx.strokeStyle = 'rgba(255,255,255,' + al + ')'; ctx.lineWidth = 2; ctx.lineCap = 'butt'; ctx.setLineDash([6, 8]);
+      ctx.beginPath(); ctx.arc(0, 0, ZONE, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    });
   }
   function drawMarks() {
     var m = MODES[state.mode];
     drawLaylines();
     if (isRace()) {
       // Zone: Kreis mit drei Bootslängen um jede Bahnmarke (nur wenn Regeln/Strafkringel an sind)
-      ctx.strokeStyle = 'rgba(255,255,255,.32)'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]);
-      if (state.penalties) m.marks.forEach(function (mk, i) {
-        if (m.marks.indexOf(mk) !== i) return;
-        ctx.beginPath(); ctx.arc(mk.x, mk.y, ZONE, 0, 7); ctx.stroke();
-      });
-      ctx.setLineDash([]);
-      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]);
-      ctx.beginPath(); ctx.moveTo(LINE.x1, LINE.y); ctx.lineTo(LINE.x2, LINE.y); ctx.stroke();
-      ctx.setLineDash([]);
+      if (state.penalties) m.marks.forEach(function (mk, i) { if (m.marks.indexOf(mk) === i) drawZone(mk, 0.32); });
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; dashLine(LINE.x1, LINE.y, LINE.x2, LINE.y, 14, 10, 3);
       drawBuoy(LINE.x1, LINE.y, '', '#ff7b54'); drawBuoy(LINE.x2, LINE.y, '', '#ff7b54');
       ctx.font = '600 18' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
       var sameLine = state.mode === 'regatta' || (FIN.y === LINE.y && FIN.x1 === LINE.x1);
       textOutline(sameLine ? 'Start und Ziel' : 'Start', (LINE.x1 + LINE.x2) / 2, LINE.y + 10);
       if (state.mode === 'dreieck') {
         if (!sameLine) {
-          ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]);
-          ctx.beginPath(); ctx.moveTo(FIN.x1, FIN.y); ctx.lineTo(FIN.x2, FIN.y); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(255,255,255,.75)'; dashLine(FIN.x1, FIN.y, FIN.x2, FIN.y, 14, 10, 3);
           drawBuoy(FIN.x1, FIN.y, '', '#4aa3ff'); drawBuoy(FIN.x2, FIN.y, '', '#4aa3ff');
           textOutline('Ziel', (FIN.x1 + FIN.x2) / 2, FIN.y + 10);
         }
         // Leetor: gepunktete Linie zwischen den Tonnen
         TRI.forEach(function (g) {
           if (!g.gate) return;
-          ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.setLineDash([3, 9]);
-          ctx.beginPath(); ctx.moveTo(g.a.x, g.a.y); ctx.lineTo(g.b.x, g.b.y); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(255,255,255,.5)'; dashLine(g.a.x, g.a.y, g.b.x, g.b.y, 3, 9, 2);
           ctx.font = '600 18' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
           textOutline('Leetor', (g.a.x + g.b.x) / 2, g.a.y - 6);
         });
@@ -2048,8 +2142,7 @@
     }
     if (state.mode === 'ausweichen' && state.enc.mark) {
       var em = state.enc.mark;
-      ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]);
-      ctx.beginPath(); ctx.arc(em.x, em.y, ZONE, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      drawZone(em, 0.4);
       ctx.font = '600 18' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
       textOutline('Zone', em.x, em.y - ZONE - 4);
       drawRoundArrow(em); drawBuoy(em.x, em.y, '');
@@ -2057,14 +2150,16 @@
     if (dirtyOn()) drawDirtyAir();
     if (state.mode === 'ballon') {
       // Windschatten jedes Bootes zart anzeigen (gleiche Form wie in inShadow)
-      var wx = -Math.sin(state.wind.dir), wy = Math.cos(state.wind.dir), px = -wy, py = wx;
+      var wx = -Math.sin(state.wind.dir), wy = Math.cos(state.wind.dir);
       var a0 = 25 * BS, a1 = 240 * BS, l0 = 38 * BS + a0 * 0.22, l1 = 38 * BS + a1 * 0.22;
+      var mid = (a0 + a1) / 2, half = (a1 - a0) / 2;
       players().filter(coverActive).forEach(function (a) {
-        ctx.fillStyle = 'rgba(215,236,255,.09)'; // hell wie glattes Wasser (Böen sind dunkel)
-        ctx.beginPath();
-        ctx.moveTo(a.x + wx * a0 + px * l0, a.y + wy * a0 + py * l0); ctx.lineTo(a.x + wx * a1 + px * l1, a.y + wy * a1 + py * l1);
-        ctx.lineTo(a.x + wx * a1 - px * l1, a.y + wy * a1 - py * l1); ctx.lineTo(a.x + wx * a0 - px * l0, a.y + wy * a0 - py * l0);
-        ctx.closePath(); ctx.fill();
+        ctx.save(); ctx.translate(a.x + wx * mid, a.y + wy * mid); ctx.rotate(state.wind.dir);
+        still('schatten', 0, 0, Math.max(half, l1) + 2, false, function () { // nach Lee ist hier +y
+          ctx.fillStyle = 'rgba(215,236,255,.09)'; // hell wie glattes Wasser (Böen sind dunkel)
+          ctx.beginPath(); ctx.moveTo(-l0, -half); ctx.lineTo(-l1, half); ctx.lineTo(l1, half); ctx.lineTo(l0, -half); ctx.closePath(); ctx.fill();
+        });
+        ctx.restore();
       });
     }
     if (state.mode === 'ballon') {
@@ -2101,8 +2196,10 @@
       var cnt = m.marks.map(function () { return 0; });
       state.boats.forEach(function (b) {
         var idx = b.next % m.marks.length, mk = m.marks[idx], a = cnt[idx]++ * 0.62 - 1.57;
-        ctx.fillStyle = b.color; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(mk.x + Math.cos(a) * 30, mk.y + Math.sin(a) * 30, 6, 0, 7); ctx.fill(); ctx.stroke();
+        still('punkt' + b.color, mk.x + Math.cos(a) * 30, mk.y + Math.sin(a) * 30, 8, true, function () {
+          ctx.fillStyle = b.color; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(0, 0, 6, 0, 7); ctx.fill(); ctx.stroke();
+        });
       });
     }
     state.notes.forEach(function (n) {
@@ -2110,13 +2207,16 @@
       ctx.font = '700 22' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       var ny = n.y - 40 - n.t * 8, nw = ctx.measureText(n.txt).width + 24;
       n.x = clamp(n.x, nw / 2 + 10, W.w - 460 - nw / 2); // nicht unter QR-Code und Liste
-      ctx.fillStyle = 'rgba(8,24,42,.85)'; rr(n.x - nw / 2, ny - 17, nw, 34, 10); ctx.fill();
+      var zk = view.s / view.u; // box() rechnet in Full-HD-Punkten
+      ctx.save(); ctx.translate(n.x - nw / 2, ny - 17); ctx.scale(1 / zk, 1 / zk); box(0, 0, nw * zk, 34 * zk, 10 * zk, 'rgba(8,24,42,.85)'); ctx.restore();
       ctx.fillStyle = n.c || '#ff9a8a'; ctx.fillText(n.txt, n.x, ny); ctx.globalAlpha = 1;
     });
-    state.flashes.forEach(function (f) {
-      ctx.strokeStyle = f.c; ctx.globalAlpha = 1 - f.t / 0.7; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(f.x, f.y, 16 + f.t * 110, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
-    });
+    state.flashes.forEach(function (f, i) { cellPut('blitz' + i, function () { drawFlash(f); }); });
+  }
+
+  function drawFlash(f) {
+    ctx.strokeStyle = f.c; ctx.globalAlpha = Math.max(0, 1 - f.t / 0.7); ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(f.x, f.y, 16 + f.t * 110, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
   }
 
   function drawTrack(b, full) {
@@ -2130,7 +2230,7 @@
       ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1;
     } else {
       var from = Math.max(0, n - 30);
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.lineCap = 'butt';
       for (var j = from; j < n - 2; j += 2) {
         ctx.globalAlpha = 0.32 * ((j - from) / 30);
         ctx.beginPath(); ctx.moveTo(tr[j], tr[j + 1]); ctx.lineTo(tr[j + 2], tr[j + 3]); ctx.stroke();
@@ -2139,20 +2239,20 @@
     }
   }
 
-  function drawBoat(b, windDir, dim) {
-    var st = b.trim.state, spot = state.spot === b.id;
-    // 27.11.2026 (Liam): wer im Ziel ist, wird ausgeblendet (blass, stößt mit niemandem mehr zusammen)
-    var done = isRace() && b.finish != null && !b.pirate;
-    var alpha = (b.connected ? 1 : 0.4) * (b.parked ? 0.5 : 1) * (dim && !spot ? 0.35 : 1) * (done ? 0.3 : 1);
-    var lv = trimLevel(b), size = (spot ? 2.1 : b.pirate ? 1.9 : 1.2) * BS;
-    if (state.help.cone && b.connected && !b.parked && !b.pirate) {
-      var c0 = windDir - 90 * D, half = T.noGo * D;
-      ctx.fillStyle = st === 'irons' ? 'rgba(255,70,70,.34)' : 'rgba(255,70,70,.12)';
-      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.arc(b.x, b.y, 65 * size, c0 - half, c0 + half); ctx.closePath(); ctx.fill();
-    }
+  function boatSize(b) { return (state.spot === b.id ? 2.1 : b.pirate ? 1.9 : 1.2) * BS; }
+  // Umkreis von allem, was drawBoatBody zeichnet
+  function boatR(b) {
+    var r = HULL.cell * boatSize(b);
+    if (state.teams || b.hunter) r = Math.max(r, 40 * CD + 7);
+    if (state.mode === 'ballon') r = Math.max(r, 40);
+    return state.spot === b.id ? Math.max(r, 78 * BS + 8) : r;
+  }
+  // Boot ohne Namen und ohne Durchsichtigkeit; kommt über cellsDraw() auf ein Zwischenbild
+  function drawBoatBody(b) {
+    var st = b.trim.state, spot = state.spot === b.id, lv = trimLevel(b), size = boatSize(b);
     // Ringe: Team, Jäger, Spotlight
     if (state.teams && !b.leader && b.team != null) {
-      ctx.strokeStyle = TEAMS[b.team].c; ctx.lineWidth = 4; ctx.globalAlpha = 0.85 * alpha;
+      ctx.strokeStyle = TEAMS[b.team].c; ctx.lineWidth = 4; ctx.globalAlpha = 0.85;
       ctx.beginPath(); ctx.arc(b.x, b.y, 34 * CD, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
     }
     if (b.hunter) {
@@ -2164,7 +2264,6 @@
       ctx.beginPath(); ctx.arc(b.x, b.y, 78 * BS + Math.sin(state.t * 4) * 4, 0, 7); ctx.stroke();
     }
     ctx.save();
-    ctx.globalAlpha = alpha;
     ctx.translate(b.x, b.y); ctx.rotate(b.hdg); ctx.scale(size, size);
     if (b.sealT > 0) drawSealBoat(b);
     else {
@@ -2232,6 +2331,28 @@
     ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(mx, my, 2.2, 0, 7); ctx.fill();
     }
     ctx.restore();
+    if (state.mode === 'ballon' && b.coverT > 0 && b.coverBy && state.boats.get(b.coverBy)) {
+      ctx.strokeStyle = state.boats.get(b.coverBy).color; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(b.x, b.y, 36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, b.coverT / 2)); ctx.stroke();
+    }
+  }
+  function drawBoat(b, windDir, dim) {
+    var st = b.trim.state, spot = state.spot === b.id;
+    // 27.11.2026 (Liam): wer im Ziel ist, wird ausgeblendet (blass, stößt mit niemandem mehr zusammen)
+    var done = isRace() && b.finish != null && !b.pirate;
+    var alpha = (b.connected ? 1 : 0.4) * (b.parked ? 0.5 : 1) * (dim && !spot ? 0.35 : 1) * (done ? 0.3 : 1);
+    var size = boatSize(b);
+    if (state.help.cone && b.connected && !b.parked && !b.pirate) {
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(windDir);
+      still('kegel' + (st === 'irons') + size, 0, 0, 65 * size + 2, false, function () {
+        var half = T.noGo * D;
+        ctx.fillStyle = st === 'irons' ? 'rgba(255,70,70,.34)' : 'rgba(255,70,70,.12)';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 65 * size, -90 * D - half, -90 * D + half); ctx.closePath(); ctx.fill();
+      });
+      ctx.restore();
+    }
+    ctx.globalAlpha = alpha;
+    cellPut('b' + b.id, function () { drawBoatBody(b); });
     // Name und Zusatz
     ctx.globalAlpha = alpha;
     ctx.font = '600 ' + (spot ? 28 : 22) + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
@@ -2255,10 +2376,6 @@
         drawBalloon(b.x + Math.sin(ang) * rr2, b.y - Math.cos(ang) * rr2, BALLOON_COLS[bi % BALLOON_COLS.length], 9, sx, sy);
       }
     }
-    if (state.mode === 'ballon' && b.coverT > 0 && b.coverBy && state.boats.get(b.coverBy)) {
-      ctx.strokeStyle = state.boats.get(b.coverBy).color; ctx.lineWidth = 5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(b.x, b.y, 36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, b.coverT / 2)); ctx.stroke();
-    }
     ctx.globalAlpha = 1;
   }
 
@@ -2267,7 +2384,7 @@
   function drawVoteBox(VA, VB, rv, cw, fieldH) {
     var u = clamp(view.ch / 720, 0.85, 1.7), bh = 64 * u, bw = Math.min(cw - 40, 780 * u), bx = (cw - bw) / 2;
     var by = Math.min(fieldH - bh - 6, view.oy + (860 * K - 46) * view.s - bh);
-    ctx.fillStyle = 'rgba(8,24,42,.82)'; rr(bx, by, bw, bh, 12 * u); ctx.fill();
+    box(bx, by, bw, bh, 12 * u, 'rgba(8,24,42,.82)');
     ctx.textBaseline = 'middle';
     var done = rv.filter(function (b) { return !!b.vote; }).length;
     var t1 = 'Zuschauer: Pinne zur Seite drücken und kurz halten  ·  getippt ' + done + ' von ' + rv.length + '   ';
@@ -2279,23 +2396,31 @@
     ctx.font = '700 ' + Math.round(14 * u) + FONT; ctx.fillStyle = '#ffd166'; ctx.fillText(t2, x0 + w1, by + 15 * u);
     [[VA, bx + 10 * u, 0], [VB, bx + bw / 2 + 5 * u, 1]].forEach(function (q) {
       var B = q[0], x = q[1], i = q[2], w = bw / 2 - 15 * u;
-      ctx.fillStyle = 'rgba(255,255,255,.08)'; rr(x, by + 29 * u, w, 29 * u, 8 * u); ctx.fill();
+      box(x, by + 29 * u, w, 29 * u, 8 * u, 'rgba(255,255,255,.08)');
       ctx.fillStyle = B.color; rr(i ? x + w - 26 * u : x + 10 * u, by + 35.5 * u, 16 * u, 16 * u, 4 * u); ctx.fill();
       ctx.font = '700 ' + Math.round(18 * u) + FONT; ctx.fillStyle = '#fff'; ctx.textAlign = i ? 'right' : 'left';
       ctx.fillText(i ? 'rechts: ' + B.name + '  ▶' : '◀  links: ' + B.name, i ? x + w - 34 * u : x + 34 * u, by + 44 * u);
     });
     ctx.textAlign = 'center';
   }
+  var dial = null; // Windanzeige: Scheibe und Pfeil als fertige Bilder
   function drawHud(windDir) {
     var cw = view.cw, fieldH = view.ch - view.barH;
     // Windanzeige
     var cx = 70, cy = 70, R = 46;
-    ctx.fillStyle = 'rgba(8,24,42,.78)'; ctx.beginPath(); ctx.arc(cx, cy, R + 8, 0, 7); ctx.fill();
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(windDir);
-    ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(0, -R + 16); ctx.lineTo(0, R - 30); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-13, R - 32); ctx.lineTo(13, R - 32); ctx.lineTo(0, R - 10); ctx.closePath(); ctx.fill();
-    ctx.restore();
+    if (!dial) {
+      var dk = view.u * view.dpr, big = ctx; dial = { bg: layer(Math.ceil((R + 9) * 2 * dk), Math.ceil((R + 9) * 2 * dk)), ar: layer(Math.ceil((R + 9) * 2 * dk), Math.ceil((R + 9) * 2 * dk)) };
+      ctx = dial.bg.x; ctx.setTransform(dk, 0, 0, dk, dial.bg.w / 2, dial.bg.h / 2);
+      ctx.fillStyle = 'rgba(8,24,42,.78)'; ctx.beginPath(); ctx.arc(0, 0, R + 8, 0, 7); ctx.fill();
+      ctx = dial.ar.x; ctx.setTransform(dk, 0, 0, dk, dial.ar.w / 2, dial.ar.h / 2);
+      ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, -R + 16); ctx.lineTo(0, R - 30); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-13, R - 32); ctx.lineTo(13, R - 32); ctx.lineTo(0, R - 10); ctx.closePath(); ctx.fill();
+      ctx = big;
+    }
+    var ds = dial.bg.w / (view.u * view.dpr);
+    ctx.drawImage(dial.bg.c, cx - ds / 2, cy - ds / 2, ds, ds);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(windDir); ctx.drawImage(dial.ar.c, -ds / 2, -ds / 2, ds, ds); ctx.restore();
     ctx.font = '600 15' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     textOutline('Wind ' + state.wind.speed + ' kn' + (state.autoShift ? ', dreht' : ''), cx + (state.autoShift ? 14 : 0), cy + R + 14);
 
@@ -2334,7 +2459,7 @@
         ctx.font = '700 30' + FONT; textOutline(E.sc === 5 ? 'Achtung, Tonne voraus! Wer muss Raum geben?' : 'Achtung, Begegnung! Wer muss ausweichen?', cw / 2, y, '#ffd166');
       } else if (E.phase === 'result') {
         var bw = Math.min(cw - 40, 760), bh = 66 + E.lines.length * 30, bx2 = (cw - bw) / 2;
-        ctx.fillStyle = 'rgba(8,24,42,.9)'; rr(bx2, y, bw, bh, 14); ctx.fill();
+        box(bx2, y, bw, bh, 14, 'rgba(8,24,42,.9)');
         ctx.font = '700 26' + FONT; ctx.fillStyle = '#ffd166'; ctx.fillText(RULES[E.sc], cw / 2, y + 14);
         ctx.font = '500 20' + FONT;
         E.lines.forEach(function (l, i) {
@@ -2356,7 +2481,7 @@
       var txt = sb.name + ':  ' + sb.trim.course + '  ·  ' + sb.trim.hint;
       ctx.font = '700 26' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
       var tw = ctx.measureText(txt).width + 40;
-      ctx.fillStyle = 'rgba(8,24,42,.88)'; rr((cw - tw) / 2, fieldH - 62, tw, 48, 12); ctx.fill();
+      box((cw - tw) / 2, fieldH - 62, tw, 48, 12, 'rgba(8,24,42,.88)');
       ctx.fillStyle = sb.trim.ok ? '#7be0a2' : '#ffd166'; ctx.fillText(txt, cw / 2, fieldH - 24);
     }
 
@@ -2374,6 +2499,7 @@
   }
 
   // Schwebende Bootsliste rechts: Name, Punkte, darunter Status oder Trimm-Hilfe
+  var cards = { key: '', L: null, t: 0 };
   function drawCards() {
     var cw = view.cw, list = players(), u = clamp(view.ch / 720, 0.85, 1.7);
     if (!list.length) {
@@ -2386,36 +2512,50 @@
     var avail = view.ch - y - 12;
     if (list.length * rh + 2 * pad > avail) rh = (avail - 2 * pad) / list.length;
     var two = rh >= 30 * u, f1 = Math.round(Math.min(15 * u, rh * 0.62)), f2 = Math.round(11.5 * u);
-    ctx.fillStyle = 'rgba(8,24,42,.62)'; rr(x, y, w, list.length * rh + 2 * pad, 12 * u); ctx.fill();
-    list.forEach(function (b, i) {
-      var yy = y + pad + i * rh, lv = trimLevel(b), tx = x + 16 * u;
-      ctx.globalAlpha = b.connected ? 1 : 0.45;
-      ctx.fillStyle = b.color; rr(x + 6 * u, yy + 3 * u, 5 * u, rh - 6 * u, 2.5 * u); ctx.fill();
-      if (state.teams) { ctx.fillStyle = TEAMS[b.team].c; ctx.beginPath(); ctx.arc(tx + 4 * u, yy + (two ? rh * 0.3 : rh / 2), 4 * u, 0, 7); ctx.fill(); tx += 12 * u; }
-      var pts = '★ ' + b.total;
-      ctx.font = '700 ' + Math.round(f1 * 0.9) + FONT; ctx.textBaseline = 'middle';
-      var pw = ctx.measureText(pts).width, y1 = two ? yy + rh * 0.3 : yy + rh / 2;
-      ctx.textAlign = 'right'; ctx.fillStyle = '#ffd166'; ctx.fillText(pts, x + w - 8 * u, y1);
-      ctx.save(); ctx.beginPath(); ctx.rect(x, yy, w - pw - 16 * u, rh); ctx.clip();
-      ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '700 ' + f1 + FONT;
-      ctx.fillText(b.name, tx, y1);
-      ctx.restore();
-      if (two) {
-        var y2 = yy + rh * 0.72, stx = statusText(b), txt, col = '#b9d4ee';
-        if (!b.connected) txt = 'getrennt';
-        else if (stx) { txt = stx; col = '#ffd166'; }
-        else if (lv === 2) { txt = b.trim.hint; col = b.trim.ok ? '#7be0a2' : '#ff9a8a'; }
-        else txt = b.trim.course;
-        ctx.save(); ctx.beginPath(); ctx.rect(x, yy, w - 6 * u, rh); ctx.clip();
-        ctx.font = '500 ' + f2 + FONT; ctx.textAlign = 'left'; ctx.fillStyle = col;
-        if (lv === 1 && b.connected && !b.parked && !stx) {
-          // Farbskala: Balken von rot bis grün
-          ctx.fillStyle = scaleColor(trimQ(b), false); rr(tx, y2 - 4 * u, w - (tx - x) - 12 * u, 8 * u, 4 * u); ctx.fill();
-        } else ctx.fillText(txt, tx, y2);
-        ctx.restore();
-      }
-      ctx.globalAlpha = 1;
+    // Was in jeder Zeile steht. Gezeichnet wird nur, wenn sich etwas ändert, sonst wird das fertige Bild aufgeklebt
+    var rows = list.map(function (b) {
+      var lv = trimLevel(b), stx = statusText(b), o = { c: b.color, on: b.connected, team: state.teams ? TEAMS[b.team].c : '', pts: '★ ' + b.total, n: b.name, txt: '', col: '#b9d4ee', bar: '' };
+      if (!b.connected) o.txt = 'getrennt';
+      else if (stx) { o.txt = stx; o.col = '#ffd166'; }
+      else if (lv === 2) { o.txt = b.trim.hint; o.col = b.trim.ok ? '#7be0a2' : '#ff9a8a'; }
+      else if (lv === 1 && !b.parked) o.bar = scaleColor(Math.round(trimQ(b) * 12) / 12, false); // Farbskala: Balken von rot bis grün
+      else o.txt = b.trim.course;
+      return o;
     });
+    var H = list.length * rh + 2 * pad, k = view.u * view.dpr, key = [k, u, w, rh, two].join() + JSON.stringify(rows);
+    var tc = performance.now();
+    if (cards.key !== key && (!cards.key || !cards.L || tc - cards.t > 140)) { // höchstens 7-mal pro Sekunde, schneller liest es niemand
+      cards.t = tc;
+      var cwP = Math.ceil(w * k), chP = Math.ceil(H * k);
+      cards.key = key;
+      if (!cards.L || cards.L.w !== cwP || cards.L.h !== chP) cards.L = layer(cwP, chP);
+      var big = ctx; ctx = cards.L.x;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cwP, chP); ctx.setTransform(k, 0, 0, k, 0, 0);
+      box(0, 0, w, H, 12 * u, 'rgba(8,24,42,.62)');
+      rows.forEach(function (o, i) {
+        var yy = pad + i * rh, tx = 16 * u;
+        ctx.globalAlpha = o.on ? 1 : 0.45;
+        ctx.fillStyle = o.c; rr(6 * u, yy + 3 * u, 5 * u, rh - 6 * u, 2.5 * u); ctx.fill();
+        if (o.team) { ctx.fillStyle = o.team; ctx.beginPath(); ctx.arc(tx + 4 * u, yy + (two ? rh * 0.3 : rh / 2), 4 * u, 0, 7); ctx.fill(); tx += 12 * u; }
+        ctx.font = '700 ' + Math.round(f1 * 0.9) + FONT; ctx.textBaseline = 'middle';
+        var pw = ctx.measureText(o.pts).width, y1 = two ? yy + rh * 0.3 : yy + rh / 2;
+        ctx.textAlign = 'right'; ctx.fillStyle = '#ffd166'; ctx.fillText(o.pts, w - 8 * u, y1);
+        ctx.save(); ctx.beginPath(); ctx.rect(0, yy, w - pw - 16 * u, rh); ctx.clip();
+        ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '700 ' + f1 + FONT;
+        ctx.fillText(o.n, tx, y1);
+        ctx.restore();
+        if (two) {
+          var y2 = yy + rh * 0.72;
+          ctx.save(); ctx.beginPath(); ctx.rect(0, yy, w - 6 * u, rh); ctx.clip();
+          if (o.bar) { ctx.fillStyle = o.bar; rr(tx, y2 - 4 * u, w - tx - 12 * u, 8 * u, 4 * u); ctx.fill(); }
+          else { ctx.font = '500 ' + f2 + FONT; ctx.textAlign = 'left'; ctx.fillStyle = o.col; ctx.fillText(o.txt, tx, y2); }
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      });
+      ctx = big;
+    }
+    ctx.drawImage(cards.L.c, Math.round(x * k) / k, Math.round(y * k) / k, cards.L.w / k, cards.L.h / k);
   }
 
   function draw() {
@@ -2436,6 +2576,13 @@
       });
     } else list = Array.from(state.boats.values());
 
+    var P = state.pirate, pb = P && !rp ? { id: '_pirat', pirate: true, hunter: true, x: P.x, y: P.y, hdg: P.hdg, boom: P.boom || 0, rudder: 0, color: '#1b1b1b', name: 'Pirat',
+      connected: true, trimHelp: 0, trim: { state: P.luff ? 'luff' : 'good', eff: 1 } } : null;
+    var jobs = list.concat(pb || []).map(function (b) { return { key: 'b' + b.id, x: b.x, y: b.y, r: boatR(b), fn: function () { drawBoatBody(b); } }; });
+    if (!rp) critters.forEach(function (c, i) { jobs.push({ key: 'tier' + i, x: c.x, y: c.y, r: c.k === 'fish' ? 80 : 46, fn: function () { drawCritter(c); } }); });
+    state.flashes.forEach(function (f, i) { jobs.push({ key: 'blitz' + i, x: f.x, y: f.y, r: 20 + f.t * 110, fn: function () { drawFlash(f); } }); });
+    cellsDraw(jobs);
+
     drawWater(windDir);
     ctx.save();
     ctx.translate(view.ox, view.oy); ctx.scale(view.s, view.s);
@@ -2445,11 +2592,7 @@
     if (!rp) drawCritters();
     var dim = !rp && state.spot && state.boats.has(state.spot);
     list.forEach(function (b) { drawBoat(b, windDir, dim); });
-    if (state.pirate && !rp) {
-      var P = state.pirate;
-      drawBoat({ id: '_pirat', pirate: true, hunter: true, x: P.x, y: P.y, hdg: P.hdg, boom: P.boom || 0, rudder: 0, color: '#1b1b1b', name: 'Pirat',
-        connected: true, trimHelp: 0, trim: { state: P.luff ? 'luff' : 'good', eff: 1 } }, windDir, dim);
-    }
+    if (pb) drawBoat(pb, windDir, dim);
     ctx.restore();
     // ab hier in „Full-HD-Punkten“: view.cw und view.ch sind so lange um view.u kleiner
     var cw0 = view.cw, ch0 = view.ch;
@@ -2459,7 +2602,7 @@
     if (state.sys && state.sys.state === 'busy' && state.sys.msg) { // Update läuft: auch am Beamer zeigen
       ctx.font = '700 22' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       var ub = state.sys.msg + ' Bitte nicht ausstecken.', uw = ctx.measureText(ub).width + 40;
-      ctx.fillStyle = 'rgba(8,24,42,.92)'; rr((view.cw - uw) / 2, view.ch - 64, uw, 46, 12); ctx.fill();
+      box((view.cw - uw) / 2, view.ch - 64, uw, 46, 12, 'rgba(8,24,42,.92)');
       ctx.fillStyle = '#ffd166'; ctx.fillText(ub, view.cw / 2, view.ch - 41);
     }
     if (state.diag && !state.cal) drawDiag();
@@ -2534,9 +2677,9 @@
     });
   }
   // einmal pro Sekunde an den Server fürs Protokoll (opti-diagnose.txt): Bildrate, längste Bildpause, Schwankung
-  var spielStat = { frames: 0, frame: 0, last: 0, t0: 0, work: 0, info: null };
+  var spielStat = { frames: 0, frame: 0, last: 0, t0: 0, work: 0, min: 1e9, info: null };
   function spielDiag(now) {
-    if (spielStat.last) spielStat.frame = Math.max(spielStat.frame, now - spielStat.last);
+    if (spielStat.last) { spielStat.frame = Math.max(spielStat.frame, now - spielStat.last); if (now - spielStat.last > 3) spielStat.min = Math.min(spielStat.min, now - spielStat.last); }
     spielStat.last = now; spielStat.frames++;
     if (!spielStat.t0) spielStat.t0 = now;
     if (now - spielStat.t0 < 1000) return;
@@ -2545,7 +2688,8 @@
     state.boats.forEach(function (b) { if (b.remote && b.rq && b.connected) { n++; buf = Math.max(buf, b.rqDelay || 0); } });
     if (n) wsSend({ to: 'optis', t: 'diagSpiel', fps: spielStat.frames * 1000 / (now - spielStat.t0), frame: spielStat.frame, n: n,
       jit: rqStat.jit, buf: buf, late: rqStat.late });
-    spielStat.frames = 0; spielStat.frame = 0; spielStat.work = 0; spielStat.t0 = now; rqStat.jit = 0; rqStat.late = 0;
+    grobCheck(now, spielStat.frames * 1000 / (now - spielStat.t0), spielStat.min);
+    spielStat.frames = 0; spielStat.frame = 0; spielStat.work = 0; spielStat.min = 1e9; spielStat.t0 = now; rqStat.jit = 0; rqStat.late = 0;
   }
 
   // ------------------------------------------------------------------ Fernbedienungen: Diagnose (Taste D)

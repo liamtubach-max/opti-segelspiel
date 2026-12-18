@@ -529,6 +529,8 @@
     lastRow('volt', 'Netzteil', p.volt == null ? null : p.volt === 1 ? 'zu schwach' : p.volt === 2 ? 'war kurz zu schwach' : 'gut', null, p.volt === 1 ? 2 : p.volt === 2 ? 1 : 0);
     lastRow('net', 'Netz', !p.net ? 'nicht verbunden' : p.net === 'kabel' ? 'Kabel' : 'WLAN' + (p.sig ? ', Empfang ' + (p.sig > -60 ? 'gut' : p.sig > -72 ? 'mittel' : 'schwach') + ' (' + p.sig + ' dBm)' : ''), null, !p.net ? 2 : p.sig ? lv(-p.sig, 60, 72) : 0);
     lastRow('scr', 'Bildschirm', bs ? bs.w + ' × ' + bs.h + ', ' + bs.hz + ' Hz' : null, null, bs && bs.hz < 49 ? 2 : 0);
+    var gr = b && bs && b.w && b.w < Math.min(1920, bs.w) * 0.95;
+    lastRow('gr', 'Spiel zeichnet', gr ? b.w + ' × ' + b.h : null, null, 1);
     lastRow('addr', 'Adresse', lastAddr || null, null, 0);
     var t = p.volt === 1 ? 'Das Netzteil ist zu schwach. Der Pi 5 braucht eins mit 27 Watt.'
       : p.heat || p.temp >= 80 ? 'Der Pi ist zu heiß. Prüf den Lüfter.'
@@ -537,6 +539,7 @@
       : fl && p.gpu >= 85 ? 'Das Bild ruckelt, die Grafik ist am Limit.'
       : fl && (p.cpu >= 80 || b.ms >= 15) ? 'Das Bild ruckelt, der Prozessor ist am Limit.'
       : fl ? 'Das Bild läuft nicht ganz flüssig.'
+      : gr ? 'Läuft flüssig. Dafür zeichnet das Spiel etwas gröber.'
       : p.gpu >= 85 || p.cpu >= 80 ? 'Läuft flüssig, aber der Pi ist fast am Limit.'
       : 'Alles gut, der Pi hat noch Luft.';
     txt($('lastFazit'), t);

@@ -58,7 +58,7 @@ const server = http.createServer((req, res) => {
   if (p === '/info') {
     res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' });
     const wifi = process.env.OPTI_WIFI_SSID ? { ssid: process.env.OPTI_WIFI_SSID, pass: process.env.OPTI_WIFI_PASS || '' } : undefined;
-    res.end(JSON.stringify({ addresses: lanAddresses(), port: PORT, version: VERSION, wifi }));
+    res.end(JSON.stringify({ addresses: lanAddresses(), port: PORT, version: VERSION, wifi, hz: system.hz() }));
     return;
   }
   if (p === '/') p = '/game.html';

@@ -86,11 +86,13 @@ function createAuslastung(root = process.env.OPTI_TESTROOT || '') {
       power = { volt: b & 1 ? 1 : b & 0x10000 ? 2 : 0, heat: b & 8 || (b & 4 && !(b & 1)) ? 1 : 0 };
     }).on('error', () => {});
   }
-  return function werte() {
+  function werte() {
     askPower(); // Antwort kommt gleich danach und steht in der nächsten Meldung
     const t = +read('/sys/class/thermal/thermal_zone0/temp');
     return { t: 'pi', cpu: cpu(), gpu: gpu(), temp: t ? Math.round(t / 1000) : null, ...mem(), ...power, ...net(), bild: bild() };
-  };
+  }
+  werte.bild = bild;
+  return werte;
 }
 
 module.exports = { createAuslastung };

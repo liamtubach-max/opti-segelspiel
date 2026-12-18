@@ -14,6 +14,7 @@ const { createAuslastung } = require('./auslastung');
 function createSystem(hooks) {
   // hooks: { send(obj), trainers(obj) (gibt zurück, ob jemand da ist), log(text), version, data }
   const on = process.env.OPTI_PI === '1';
+  const werte = on ? createAuslastung() : null;
   const FILE = path.join(hooks.data, 'update-status.json');
   let boot = '';
   try {
@@ -77,7 +78,6 @@ function createSystem(hooks) {
   if (on) {
     tick(true);
     setInterval(tick, 1000);
-    const werte = createAuslastung();
     let dran = false;
     setInterval(() => {
       const soll = hooks.trainers(null); // nur messen, wenn ein Trainer-Handy verbunden ist
@@ -88,7 +88,9 @@ function createSystem(hooks) {
       dran = soll;
     }, 2000);
   }
-  return { on, command, info: () => (read(), info()) };
+  // Bildfrequenz des Bildschirms (0 = unbekannt), damit das Spiel weiß, wie viele Bilder möglich sind
+  const hz = () => ((on && werte.bild()) || { hz: 0 }).hz;
+  return { on, command, hz, info: () => (read(), info()) };
 }
 
 module.exports = { createSystem };
