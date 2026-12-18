@@ -31,7 +31,7 @@ const MIME = {
 };
 
 /** IPv4-Adressen des Laptops im lokalen Netz, die wahrscheinlichste zuerst. */
-function lanAddresses() {
+function lanAddresses(zuerst) {
   const out = [];
   const ifs = os.networkInterfaces();
   for (const name of Object.keys(ifs)) {
@@ -42,7 +42,7 @@ function lanAddresses() {
     }
   }
   // OPTI_ADDR: diese Adresse zuerst (auf dem Pi die des eigenen WLANs, auch wenn ein Netzwerkkabel steckt)
-  const first = process.env.OPTI_ADDR || '';
+  const first = zuerst || process.env.OPTI_ADDR || '';
   const rank = (a) => (a === first ? -1 : a.startsWith('192.168.') ? 0 : a.startsWith('10.') ? 1 : a.startsWith('172.') ? 2 : 3);
   return out.sort((a, b) => rank(a) - rank(b));
 }
@@ -57,8 +57,9 @@ const server = http.createServer((req, res) => {
   }
   if (p === '/info') {
     res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' });
-    const wifi = process.env.OPTI_WIFI_SSID ? { ssid: process.env.OPTI_WIFI_SSID, pass: process.env.OPTI_WIFI_PASS || '' } : undefined;
-    res.end(JSON.stringify({ addresses: lanAddresses(), port: PORT, version: VERSION, wifi, hz: system.hz() }));
+    const netz = system.netz(); // eigenes WLAN vom Pi: fest eingestellt oder weil er kein bekanntes findet
+    const wifi = netz.ap ? { ssid: netz.ssid, pass: netz.pass } : process.env.OPTI_WIFI_SSID ? { ssid: process.env.OPTI_WIFI_SSID, pass: process.env.OPTI_WIFI_PASS || '' } : undefined;
+    res.end(JSON.stringify({ addresses: lanAddresses(netz.ap ? netz.ip : ''), port: PORT, version: VERSION, wifi, hz: system.hz() }));
     return;
   }
   if (p === '/') p = '/game.html';

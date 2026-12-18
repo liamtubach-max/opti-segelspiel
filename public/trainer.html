@@ -568,9 +568,11 @@
     txt($('sysNote'), m.hotspot
       ? 'Mit Netzwerkkabel läuft das Spiel beim Suchen weiter. Ohne Kabel geht der Pi dafür kurz in das WLAN unten, die Handys sind dann etwa eine Minute getrennt. Die Opti-Fernbedienungen stört das nicht.'
       : 'Das Spiel läuft beim Suchen weiter. Erst beim Installieren startet es kurz neu.');
+    var nz = m.netz || {}; // der Pi hat kein bekanntes WLAN gefunden und ein eigenes aufgemacht
     txt($('wifiTitle'), m.hotspot ? 'WLAN für Updates' : 'WLAN eintragen');
     txt($('wifiText'), m.hotspot
       ? 'Zum Beispiel das Vereins-WLAN oder der Hotspot deines Handys. Wird nur für Updates benutzt.'
+      : nz.ap ? (nz.msg ? nz.msg + ' ' : '') + 'Der Pi hat gerade ein eigenes WLAN an. Trag hier das WLAN vom Verein ein, dann wechselt er dorthin. Klappt es nicht, kommt sein eigenes WLAN nach etwa einer Minute wieder.'
       : 'Nur nötig, wenn der Pi das WLAN noch nicht kennt, zum Beispiel nach einer Einrichtung zu Hause. Er verbindet sich dann im Verein von selbst.');
     $('bSysCheck').disabled = $('bSysInst').disabled = $('bSysBack').disabled = busy;
     txt($('bSysCheck'), busy ? 'Bitte warten …' : 'Nach Update suchen');

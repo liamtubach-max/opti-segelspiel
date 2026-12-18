@@ -418,7 +418,7 @@
         if (version && m.v && m.v !== version) location.reload();
         version = m.v || version; return;
       }
-      if (m.t === 'sys') { state.sys = m; return; } // Raspberry Pi: Meldungen zu Updates
+      if (m.t === 'sys') { var apAlt = state.sys && state.sys.netz && state.sys.netz.ap; state.sys = m; if (((m.netz && m.netz.ap) || 0) !== (apAlt || 0)) loadInfo(); return; } // Raspberry Pi: Meldungen zu Updates
       if (m.t === 'cmd') { remoteCmd(m); return; }
       if (m.t === 'trainer') { trainerCount = m.n || 0; if (m.day) setDay(m.day); syncPanel(); sendState(); return; }
       if (m.t === 'optis') { state.optis = m; return; } // Zustand der Opti-Fernbedienungen (vom Server, jede Sekunde)
@@ -546,7 +546,9 @@
     c.fillStyle = '#0d2a45';
     for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (qr.isDark(r, k)) c.fillRect((k + q) * sc, (r + q) * sc, sc, sc);
   }
+  var infoTimer = 0;
   function loadInfo() {
+    clearTimeout(infoTimer);
     if (location.protocol === 'file:') { $('url').textContent = 'Server nicht gestartet'; return; }
     fetch('/info').then(function (r) { return r.json(); }).then(function (j) {
       joinInfo.addrs = j.addresses || []; joinInfo.port = j.port; joinInfo.wifi = j.wifi || null; grob.hz = j.hz || 0;
@@ -556,8 +558,8 @@
       }
       drawQr(); syncPanel();
       // auf dem Pi: nach dem Einschalten dauert es etwas bis zur Adresse, und sie kann sich ändern. Immer wieder nachsehen.
-      if (kiosk) setTimeout(loadInfo, joinInfo.addrs.length ? 20000 : 3000);
-    }).catch(function () { drawQr(); if (kiosk) setTimeout(loadInfo, 3000); });
+      if (kiosk) infoTimer = setTimeout(loadInfo, joinInfo.addrs.length ? 20000 : 3000);
+    }).catch(function () { drawQr(); if (kiosk) infoTimer = setTimeout(loadInfo, 3000); });
   }
   $('join').addEventListener('click', function () { joinInfo.idx++; drawQr(); });
 
@@ -1627,7 +1629,7 @@
       if (b.trackT <= 0) {
         b.trackT = 0.2;
         b.track.push(b.x, b.y);
-        if (b.track.length > 6000) b.track.splice(0, 2);
+        if (b.track.length > 6000) { b.track.splice(0, 2); b.trackCut = (b.trackCut || 0) + 2; }
       }
       b.markHits = bumpMarks(b, dt);
       checkMarkTouch(b);
@@ -1834,15 +1836,20 @@
 
   // ------------------------------------------------------------------ Zeichnen
   // Sicherheitsnetz auf dem Pi: Kommt er 6 s lang nicht auf die Bildrate des Bildschirms, zeichnet das Spiel etwas gröber (der
-  // Browser vergrößert es wieder). Das halbiert die Arbeit der Grafik fast. Gilt bis zum nächsten Neuladen.
-  var grob = { f: [1, 0.85, 0.72, 0.6], i: 0, n: 0, ab: 0, hz: 0 };
+  // Browser vergrößert es wieder). Läuft es dann 45 s lang gut, versucht es die nächste feinere Stufe. Reicht es dort wieder
+  // nicht, wartet es beim nächsten Mal doppelt so lange (höchstens 15 min), damit das Bild nicht ständig wechselt.
+  var grob = { f: [1, 0.85, 0.72, 0.6], i: 0, n: 0, ab: 0, hz: 0, gut: 0, warte: 45, hoch: -1e9 };
   function grobCheck(now, fps, minDt) {
     if (!kiosk || document.hidden || !state.started) { grob.ab = now + 5000; return; }
     if (!grob.ab) grob.ab = now + 5000; // direkt nach dem Start ruckelt es immer kurz
     if (now < grob.ab) return;
     var soll = Math.min(60, grob.hz || (minDt > 0 && minDt < 25 ? 1000 / minDt : 0)); // 0 = unbekannt, dann nichts ändern
     grob.n = soll >= 45 && fps < soll * 0.88 ? grob.n + 1 : 0;
-    if (grob.n >= 6 && grob.i < grob.f.length - 1) { grob.i++; grob.n = 0; grob.ab = now + 4000; resize(); }
+    grob.gut = soll >= 45 && fps >= soll * 0.95 ? grob.gut + 1 : 0;
+    if (grob.n >= 6 && grob.i < grob.f.length - 1) {
+      grob.warte = now - grob.hoch < 60000 ? Math.min(900, grob.warte * 2) : 45;
+      grob.i++; grob.n = 0; grob.gut = 0; grob.ab = now + 4000; resize();
+    } else if (grob.i > 0 && grob.gut >= grob.warte) { grob.i--; grob.gut = 0; grob.hoch = now; grob.ab = now + 2000; resize(); }
   }
   function resize() {
     view.dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1853,7 +1860,7 @@
     // 4K-Fernseher): mitwachsen, sonst sind sie dort halb so groß. Kleinere bleiben, wie sie sind.
     view.u = Math.max(1, Math.min(view.cw / 1920, view.ch / 1080));
     document.documentElement.style.setProperty('--u', view.u.toFixed(3));
-    atlas = null; sheet = null; boxes = {}; boxN = 0; cards.key = ''; dial = null; // Zwischenbilder passen zur alten Größe
+    atlas = null; sheet = null; boxes = {}; boxN = 0; cards.key = ''; dial = null; trace = null; // Zwischenbilder passen zur alten Größe
     view.barH = 0; // keine Leiste mehr unten: das Feld nutzt den ganzen Bildschirm
     view.s = Math.min(view.cw / W.w, (view.ch - view.barH) / W.h);
     view.ox = (view.cw - W.w * view.s) / 2;
@@ -2115,6 +2122,7 @@
     });
     ctx.restore();
   }
+  var band = null;
   function drawZone(mk, al) {
     still('zone' + al + ZONE, mk.x, mk.y, ZONE + 2, true, function () {
       ctx.strokeStyle = 'rgba(255,255,255,' + al + ')'; ctx.lineWidth = 2; ctx.lineCap = 'butt'; ctx.setLineDash([6, 8]);
@@ -2183,17 +2191,22 @@
       // Kielwasser des Lotsen als breites Band
       var tr = state.boats.get('leader').track, from = Math.max(0, tr.length - 100);
       if (tr.length - from >= 4) {
-        ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 120; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        ctx.beginPath(); ctx.moveTo(tr[from], tr[from + 1]);
-        for (var q = from + 2; q < tr.length; q += 2) ctx.lineTo(tr[q], tr[q + 1]);
-        ctx.stroke();
+        // auf eine kleine Leinwand (1/4) und vergrößert aufkleben, siehe „Zwischenbilder“
+        if (!band) band = layer(W.w / 4, W.h / 4);
+        var bx = band.x; bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, band.w, band.h); bx.setTransform(0.25, 0, 0, 0.25, 0, 0);
+        bx.strokeStyle = '#fff'; bx.lineWidth = 120; bx.lineCap = 'round'; bx.lineJoin = 'round';
+        bx.beginPath(); bx.moveTo(tr[from], tr[from + 1]);
+        for (var q = from + 2; q < tr.length; q += 2) bx.lineTo(tr[q], tr[q + 1]);
+        bx.stroke();
+        ctx.globalAlpha = 0.14; ctx.drawImage(band.c, 0, 0, W.w, W.h); ctx.globalAlpha = 1;
       }
     }
     if (state.mode === 'hafen') {
       OBST.forEach(function (o) {
         ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(o.x + 4, o.y + 5, o.w, o.h);
         ctx.fillStyle = '#8d6e4a'; ctx.fillRect(o.x, o.y, o.w, o.h);
-        ctx.strokeStyle = '#5b4320'; ctx.lineWidth = 2; ctx.strokeRect(o.x, o.y, o.w, o.h);
+        ctx.fillStyle = '#5b4320'; // Rand aus vier Rechtecken
+        ctx.fillRect(o.x - 1, o.y - 1, o.w + 2, 2); ctx.fillRect(o.x - 1, o.y + o.h - 1, o.w + 2, 2); ctx.fillRect(o.x - 1, o.y + 1, 2, o.h - 2); ctx.fillRect(o.x + o.w - 1, o.y + 1, 2, o.h - 2);
       });
       ctx.font = '600 18' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       textOutline('Einfahrt', 901 * K, 460 * K); textOutline('Hafen', 1300 * K, 460 * K);
@@ -2228,24 +2241,57 @@
     ctx.beginPath(); ctx.arc(f.x, f.y, 16 + f.t * 110, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
   }
 
-  function drawTrack(b, full) {
+  // Ganze Kursspuren: eigene Leinwand in voller Größe, auf die viermal pro Sekunde nur die neuen Stücke kommen. Das letzte Stück bis
+  // zum Boot wird direkt gezeichnet.
+  var trace = null;
+  function drawTraces(list, rp) {
+    var now = performance.now(), k = view.s * view.dpr, neu, weg = false;
+    if (trace) { // Spur gelöscht, Boot weg oder Wiederholung von vorn: alles neu
+      var da = {}; list.forEach(function (b) { da[b.id] = (b.trackCut || 0) + b.track.length; });
+      for (var id in trace.n) if (!(da[id] >= trace.n[id])) weg = true;
+    }
+    if (!trace || weg || trace.rp !== rp) {
+      if (!trace) trace = { L: layer(canvas.width, canvas.height) };
+      trace.L.x.setTransform(1, 0, 0, 1, 0, 0); trace.L.x.clearRect(0, 0, trace.L.w, trace.L.h);
+      trace.n = {}; trace.t = -1e9; trace.rp = rp;
+    }
+    neu = now - trace.t > 250;
+    if (neu) {
+      var x = trace.L.x; trace.t = now;
+      x.setTransform(k, 0, 0, k, view.ox * view.dpr, view.oy * view.dpr); x.lineWidth = 3; x.lineCap = 'round'; x.lineJoin = 'round';
+      list.forEach(function (b) {
+        var tr = b.track, cut = b.trackCut || 0, von = Math.max(0, (trace.n[b.id] || 0) - cut - 2), i;
+        if (tr.length - von < 4) return;
+        x.strokeStyle = b.color; x.beginPath(); x.moveTo(tr[von], tr[von + 1]);
+        for (i = von + 2; i < tr.length; i += 2) x.lineTo(tr[i], tr[i + 1]);
+        x.stroke(); trace.n[b.id] = cut + tr.length;
+      });
+    }
+    ctx.globalAlpha = 0.75;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(trace.L.c, 0, 0); world();
+    ctx.lineWidth = 3; ctx.lineCap = 'butt';
+    list.forEach(function (b) {
+      var tr = b.track, von = Math.max(0, (trace.n[b.id] || 0) - (b.trackCut || 0) - 2), i;
+      if (tr.length < 2) return;
+      ctx.strokeStyle = b.color;
+      for (i = von; i < tr.length; i += 2) {
+        var ende = i + 2 >= tr.length;
+        ctx.beginPath(); ctx.moveTo(tr[i], tr[i + 1]); ctx.lineTo(ende ? b.x : tr[i + 2], ende ? b.y : tr[i + 3]); ctx.stroke();
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function drawTrack(b) { // kurzes Kielwasser
     var tr = b.track, n = tr.length;
     if (n < 4) return;
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    if (full) {
-      ctx.strokeStyle = b.color; ctx.globalAlpha = 0.75; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(tr[0], tr[1]);
-      for (var i = 2; i < n; i += 2) ctx.lineTo(tr[i], tr[i + 1]);
-      ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1;
-    } else {
-      var from = Math.max(0, n - 30);
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.lineCap = 'butt';
-      for (var j = from; j < n - 2; j += 2) {
-        ctx.globalAlpha = 0.32 * ((j - from) / 30);
-        ctx.beginPath(); ctx.moveTo(tr[j], tr[j + 1]); ctx.lineTo(tr[j + 2], tr[j + 3]); ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
+    var from = Math.max(0, n - 30);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.lineCap = 'butt';
+    for (var j = from; j < n - 2; j += 2) {
+      ctx.globalAlpha = 0.32 * ((j - from) / 30);
+      ctx.beginPath(); ctx.moveTo(tr[j], tr[j + 1]); ctx.lineTo(tr[j + 2], tr[j + 3]); ctx.stroke();
     }
+    ctx.globalAlpha = 1;
   }
 
   function boatSize(b) { return (state.spot === b.id ? 2.1 : b.pirate ? 1.9 : 1.2) * BS; }
@@ -2498,8 +2544,9 @@
       ctx.font = '800 34' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
       textOutline('WIEDERHOLUNG', cw / 2, fieldH - 34, '#ffd166');
       var pw = Math.min(520, cw - 80), f = rec.length ? state.replay.f / rec.length : 0;
-      ctx.fillStyle = 'rgba(8,24,42,.8)'; rr((cw - pw) / 2, fieldH - 28, pw, 12, 6); ctx.fill();
-      ctx.fillStyle = '#ffd166'; rr((cw - pw) / 2, fieldH - 28, Math.max(12, pw * f), 12, 6); ctx.fill();
+      box((cw - pw) / 2, fieldH - 28, pw, 12, 6, 'rgba(8,24,42,.8)');
+      ctx.save(); ctx.beginPath(); ctx.rect((cw - pw) / 2, fieldH - 30, Math.max(8, pw * f), 16); ctx.clip();
+      box((cw - pw) / 2, fieldH - 28, pw, 12, 6, '#ffd166'); ctx.restore();
     } else if (state.paused) {
       ctx.fillStyle = 'rgba(8,24,42,.45)'; ctx.fillRect(0, 0, cw, fieldH);
       ctx.font = '800 80' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -2508,6 +2555,21 @@
   }
 
   // Schwebende Bootsliste rechts: Name, Punkte, darunter Status oder Trimm-Hilfe
+  // Der Pi hat kein bekanntes WLAN gefunden und ein eigenes aufgemacht: zeigen, wie der Trainer hineinkommt, bis er verbunden ist
+  function drawNetz() {
+    var n = state.sys && state.sys.netz; if (!n || (!n.ap && !n.msg) || (n.ap && trainerCount && !n.msg)) return;
+    var z = [];
+    if (n.msg || !trainerCount) z.push([n.msg || 'Kein bekanntes WLAN gefunden.', '#ffd166', 600]);
+    if (n.ap && !trainerCount) {
+      z.push(['Trainer-Handy: WLAN „' + n.ssid + '“, Passwort: ' + n.pass, '#fff', 600]);
+      z.push(['Dann ' + (n.ip || '10.42.0.1') + portText() + '/t öffnen oder den Aufkleber scannen', '#cfe3f7', 500]);
+    }
+    var w = 0; z.forEach(function (q) { ctx.font = q[2] + ' 18' + FONT; w = Math.max(w, ctx.measureText(q[0]).width); });
+    var h = z.length * 26 + 20, y = view.ch - 60 - h;
+    box(16, y, w + 32, h, 12, 'rgba(8,24,42,.88)');
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    z.forEach(function (q, i) { ctx.font = q[2] + ' 18' + FONT; ctx.fillStyle = q[1]; ctx.fillText(q[0], 32, y + 23 + i * 26); });
+  }
   var cards = { key: '', L: null, t: 0 };
   function drawCards() {
     var cw = view.cw, list = players(), u = clamp(view.ch / 720, 0.85, 1.7);
@@ -2569,6 +2631,11 @@
 
   function draw() {
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    if (state.cal) { // Kalibrieren deckt alles zu
+      var cwK = view.cw, chK = view.ch;
+      ctx.save(); ctx.scale(view.u, view.u); view.cw = cwK / view.u; view.ch = chK / view.u; drawCal(); view.cw = cwK; view.ch = chK; ctx.restore();
+      return;
+    }
     var list, windDir = state.wind.dir, rp = state.replay;
     if (rp && rec.length) {
       // Wiederholung: Boote aus der Aufzeichnung, Kursspur bis zum gezeigten Moment
@@ -2596,7 +2663,8 @@
     ctx.save();
     ctx.translate(view.ox, view.oy); ctx.scale(view.s, view.s);
     ctx.beginPath(); ctx.rect(0, 0, W.w, W.h); ctx.clip();
-    list.forEach(function (b) { drawTrack(b, state.help.tracks || !!rp); });
+    if (state.help.tracks || rp) drawTraces(list, !!rp);
+    else { trace = null; list.forEach(drawTrack); }
     drawMarks();
     if (!rp) drawCritters();
     var dim = !rp && state.spot && state.boats.has(state.spot);
@@ -2614,8 +2682,8 @@
       box((view.cw - uw) / 2, view.ch - 64, uw, 46, 12, 'rgba(8,24,42,.92)');
       ctx.fillStyle = '#ffd166'; ctx.fillText(ub, view.cw / 2, view.ch - 41);
     }
-    if (state.diag && !state.cal) drawDiag();
-    if (state.cal) drawCal();
+    drawNetz();
+    if (state.diag) drawDiag();
     view.cw = cw0; view.ch = ch0;
   }
 
@@ -2753,7 +2821,7 @@
     if (!rows.length) rows.push('Keine Fernbedienung verbunden');
     rows.push('Bild: längste Pause ' + Math.round(diagFrameMax) + ' ms (normal 17 ms)');
     var x = 16, h = 22, y = view.ch - view.barH - 16 - rows.length * h - 26;
-    ctx.fillStyle = 'rgba(8,24,42,.88)'; rr(x - 8, y - 8, 900, rows.length * h + 40, 10); ctx.fill();
+    box(x - 8, y - 8, 900, rows.length * h + 40, 10, 'rgba(8,24,42,.88)');
     ctx.font = '600 15' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#ffd166';
     ctx.fillText('Diagnose (Taste D) – beim Bewegen: Funk um 30/s, Verlust 0 %, Lücken unter 60 ms', x, y);
     ctx.font = '500 14' + FONT; ctx.fillStyle = '#e6f0fa';
@@ -2814,7 +2882,7 @@
   }
   function drawCal() {
     var c = state.cal, cw = view.cw, ch = view.ch;
-    ctx.fillStyle = 'rgba(6,18,32,.96)'; ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = '#071424'; ctx.fillRect(0, 0, cw, ch);
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.font = '800 36' + FONT; ctx.fillStyle = '#fff'; ctx.fillText('Fernbedienungen kalibrieren', cw / 2, ch * 0.07);
     var list = (state.optis && state.optis.list) || [];
@@ -2847,7 +2915,7 @@
     list.forEach(function (o, i) {
       var yy = top + i * rowH + rowH / 2, raw = st.w === 'p' ? o.rp : o.rs, f = Math.max(0, Math.min(1, raw / 4095));
       ctx.font = '600 20' + FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.fillText(o.name, x0 - 16, yy);
-      ctx.fillStyle = 'rgba(255,255,255,.12)'; rr(x0, yy - 8, bw - 90, 16, 8); ctx.fill();
+      box(x0, yy - 8, bw - 90, 16, 8, 'rgba(255,255,255,.12)');
       ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(x0 + f * (bw - 90), yy, 10, 0, 7); ctx.fill();
       ctx.font = '500 15' + FONT; ctx.fillStyle = '#b9d4ee'; ctx.textAlign = 'left'; ctx.fillText(String(raw), x0 + bw - 80, yy);
     });

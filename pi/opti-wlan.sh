@@ -11,3 +11,6 @@ AUTO=yes; [ "$HOTSPOT" != ja ] || AUTO=no
 set -- connection add type wifi con-name opti-internet ifname wlan0 autoconnect $AUTO ssid "$SSID"
 [ -z "${PASS:-}" ] || set -- "$@" wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$PASS"
 nmcli "$@" >/dev/null
+# Läuft gerade das eigene WLAN, weil keins gefunden wurde (pi/opti-notnetz.sh)? Dann soll der Pi gleich wechseln.
+D=${OPTI_NETZ:-/run/opti-netz}
+if grep -q '"ap":1' "$D/stand" 2>/dev/null; then printf '%s\n' "$SSID" > "$D/neu.tmp"; mv -f "$D/neu.tmp" "$D/neu"; fi

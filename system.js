@@ -16,6 +16,8 @@ function createSystem(hooks) {
   const on = process.env.OPTI_PI === '1';
   const werte = on ? createAuslastung() : null;
   const FILE = path.join(hooks.data, 'update-status.json');
+  const NETZ = process.env.OPTI_NETZ || '/run/opti-netz';
+  let netz = { ap: 0, ssid: '', pass: '', ip: '', msg: '' }, netzRoh = '', netzSeit = 0;
   let boot = '';
   try {
     boot = fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
@@ -31,8 +33,26 @@ function createSystem(hooks) {
       if (status.state === 'busy' && s.boot !== boot) status = Object.assign(status, { state: 'error', msg: 'Das letzte Update wurde unterbrochen.' });
     } catch (e) {}
   }
+  // Stand vom eigenen WLAN (pi/opti-notnetz.sh). Meldungen gelten nur kurz (20 s, im eigenen WLAN 60 s).
+  function readNetz() {
+    let roh = '';
+    try {
+      roh = fs.readFileSync(path.join(NETZ, 'stand'), 'utf8');
+    } catch (e) {}
+    if (roh !== netzRoh) {
+      netzRoh = roh;
+      netzSeit = Date.now();
+      try {
+        const n = JSON.parse(roh), t = (v) => String(v == null ? '' : v).slice(0, 120);
+        netz = { ap: n.ap === 1 ? 1 : 0, ssid: t(n.ssid), pass: t(n.pass), ip: t(n.ip), msg: t(n.msg) };
+      } catch (e) {
+        netz = { ap: 0, ssid: '', pass: '', ip: '', msg: '' };
+      }
+    }
+    return { ap: netz.ap, ssid: netz.ap ? netz.ssid : '', pass: netz.ap ? netz.pass : '', ip: netz.ap ? netz.ip : '', msg: Date.now() - netzSeit < (netz.ap ? 60000 : 20000) ? netz.msg : '' };
+  }
   function info() {
-    return { t: 'sys', v: hooks.version, state: status.state, msg: note || status.msg, ready: status.ready, prev: status.prev, hotspot: !!process.env.OPTI_WIFI_SSID };
+    return { t: 'sys', v: hooks.version, state: status.state, msg: note || status.msg, ready: status.ready, prev: status.prev, hotspot: !!process.env.OPTI_WIFI_SSID, netz: readNetz() };
   }
   function tick(force) {
     read();
@@ -69,7 +89,8 @@ function createSystem(hooks) {
       }
       // über die Standardeingabe, damit das Passwort nicht in der Prozessliste steht
       run(['/usr/local/sbin/opti-wlan'], ssid + '\n' + pass + '\n', (err) => {
-        note = err ? 'WLAN konnte nicht gespeichert werden.' : 'WLAN „' + ssid + '“ gespeichert.' + (process.env.OPTI_WIFI_SSID ? '' : ' Der Pi nimmt es, sobald es in der Nähe ist.');
+        note = err ? 'WLAN konnte nicht gespeichert werden.' : 'WLAN „' + ssid + '“ gespeichert.' + (process.env.OPTI_WIFI_SSID ? ''
+          : netz.ap ? ' Der Pi wechselt jetzt dorthin. Geh mit dem Handy auch in dieses WLAN.' : ' Der Pi nimmt es, sobald es in der Nähe ist.');
         tick(true);
       });
     }
@@ -90,7 +111,7 @@ function createSystem(hooks) {
   }
   // Bildfrequenz des Bildschirms (0 = unbekannt), damit das Spiel weiß, wie viele Bilder möglich sind
   const hz = () => ((on && werte.bild()) || { hz: 0 }).hz;
-  return { on, command, hz, info: () => (read(), info()) };
+  return { on, command, hz, netz: () => (on ? readNetz() : { ap: 0 }), info: () => (read(), info()) };
 }
 
 module.exports = { createSystem };

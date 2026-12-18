@@ -88,7 +88,21 @@ Trainer-Menü, Reiter **Pi**, **Auslastung**. Oben steht in einem Satz, was los 
 2. In `package.json` die `version` erhöhen, zum Beispiel auf `0.7.1`. Ohne höhere Nummer passiert auf den Pis nichts.
 3. Nach GitHub hochladen, in den Zweig `main`, mit dem Ordner `node_modules`.
 
-## Ohne Vereins-WLAN: der Pi macht ein eigenes
+## Kein bekanntes WLAN da
+
+Findet der Pi etwa eine Minute lang kein bekanntes WLAN und steckt kein Netzwerkkabel, macht er von selbst ein eigenes auf. Links
+unten am Beamer steht dann, wie das Trainer-Handy hineinkommt:
+
+1. Handy ins WLAN `Opti-Segelspiel`, Passwort `optisegeln`.
+2. Aufkleber scannen oder `http://10.42.0.1/t` öffnen.
+3. Soll der Pi ins Vereins-WLAN? Reiter **Pi**, **WLAN eintragen**, **Speichern**. Der Pi wechselt dorthin, das Handy musst du danach
+   auch wieder ins Vereins-WLAN bringen. Stimmt das Passwort nicht, kommt das eigene WLAN nach etwa einer Minute wieder.
+
+- Das Spiel und die Opti-Fernbedienungen laufen die ganze Zeit weiter.
+- Ist kein Handy im eigenen WLAN, sieht der Pi alle paar Minuten nach, ob ein bekanntes WLAN aufgetaucht ist, und wechselt dann.
+- Abschalten: `HOTSPOT="nie"` in `/etc/opti-segelspiel.conf`, danach `sudo reboot`.
+
+## Immer ein eigenes WLAN, auch wenn eins da ist
 
 1. Stell in `/etc/opti-segelspiel.conf` `HOTSPOT="ja"` ein. Name und Passwort stehen in derselben Datei.
 2. Gib ein: `sudo bash /opt/opti-segelspiel/aktuell/pi/install.sh && sudo reboot`
@@ -107,5 +121,6 @@ Trainer-Menü, Reiter **Pi**, **Auslastung**. Oben steht in einem Satz, was los 
 | Meldungen vom Spiel | `journalctl -u opti-spiel -n 50` |
 | Meldungen vom Update | `journalctl -u 'opti-update@*' -n 50` |
 | Protokoll der Fernbedienungen | `/run/opti-segelspiel/opti-diagnose.txt` (weg nach dem Ausschalten) |
+| Meldungen vom eigenen WLAN | `journalctl -u opti-notnetz -n 30` |
 | Meldungen vom Einschaltknopf | `journalctl -u opti-knopf -n 20` |
 | Vollbild verlassen | Tastatur anstecken, `Alt` + `F4`; nach 2 s öffnet es sich wieder |

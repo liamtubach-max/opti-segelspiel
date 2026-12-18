@@ -36,7 +36,7 @@ put /etc/NetworkManager/conf.d/opti-segelspiel.conf 644 <<E
 wifi.powersave=2
 E
 
-# Nur für HOTSPOT="ja" wichtig, sonst ohne Wirkung: Hängt der Pi dabei mit dem Kabel im Vereinsnetz, steht das Passwort
+# Nur fürs eigene WLAN wichtig, sonst ohne Wirkung: Hängt der Pi dabei mit dem Kabel im Vereinsnetz, steht das Passwort
 # vom Spiel-WLAN trotzdem für alle am Beamer. Deshalb kommen Geräte aus dem Spiel-WLAN nur bis zum Pi und nicht weiter ins Vereinsnetz (NetworkManager würde sie sonst durchlassen).
 put /etc/opti-segelspiel.nft 644 <<E
 table inet opti_segelspiel
@@ -126,6 +126,24 @@ PrivateNetwork=yes
 WantedBy=multi-user.target
 E
 
+put /etc/systemd/system/opti-notnetz.service 644 <<E
+[Unit]
+Description=Opti-Segelspiel: eigenes WLAN, wenn der Pi kein bekanntes findet
+After=NetworkManager.service
+Wants=NetworkManager.service
+ConditionPathExists=$BASE/aktuell/pi/opti-notnetz.sh
+
+[Service]
+ExecStart=/bin/bash $BASE/aktuell/pi/opti-notnetz.sh
+RuntimeDirectory=opti-netz
+RuntimeDirectoryPreserve=yes
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+E
+
 # genau diese Befehle darf das Spiel als root ausführen, sonst nichts
 put /etc/sudoers.d/opti-segelspiel 440 <<E
 $APP_USER ALL=(root) NOPASSWD: /usr/bin/systemctl start --no-block opti-update@check.service, /usr/bin/systemctl start --no-block opti-update@install.service, /usr/bin/systemctl start --no-block opti-update@rollback.service, /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/local/sbin/opti-wlan ""
@@ -154,6 +172,9 @@ fi
 
 mkdir -p "$DATA"; chown "$APP_USER:" "$DATA"
 systemctl daemon-reload
-systemctl enable opti-netz.service opti-knopf.service opti-spiel.service opti-update.timer >/dev/null 2>&1
+systemctl enable opti-netz.service opti-notnetz.service opti-knopf.service opti-spiel.service opti-update.timer >/dev/null 2>&1
 systemctl start opti-netz.service
+# verteilt im eigenen WLAN die Adressen; ist auf dem Raspberry Pi OS normalerweise schon da
+[ -n "$ROOT" ] || command -v dnsmasq >/dev/null || [ -x /usr/sbin/dnsmasq ] || DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends dnsmasq-base >/dev/null 2>&1 || true
+systemctl restart opti-notnetz.service || echo "Der Dienst für das eigene WLAN startet nicht (journalctl -u opti-notnetz)."
 systemctl restart opti-knopf.service || echo "Der Einschaltknopf-Dienst startet nicht (journalctl -u opti-knopf)."

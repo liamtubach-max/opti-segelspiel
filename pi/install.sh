@@ -24,8 +24,9 @@ BRANCH="main"
 APP_USER="$APP_USER"
 PORT="80"
 HOTSPOT="${HOTSPOT:-nein}"                 # nein: Pi (WLAN oder Kabel) und Handys sind zusammen im Vereinsnetz
-                                # ja: der Pi macht ein eigenes WLAN für die Handys auf, z. B. wo es keins gibt
-# die nächsten Zeilen gelten nur mit HOTSPOT="ja"
+                                #       findet der Pi kein bekanntes WLAN, macht er so lange ein eigenes auf
+                                # ja: der Pi bleibt immer in seinem eigenen WLAN;  nie: macht nie ein eigenes auf
+# die nächsten Zeilen gelten für das eigene WLAN
 HOTSPOT_SSID="${HOTSPOT_SSID:-Opti-Segelspiel}"
 HOTSPOT_PASS="${HOTSPOT_PASS:-optisegeln}"       # mindestens 8 Zeichen, ohne \$, \" und \\; steht auch am Beamer
 HOTSPOT_IP="10.42.0.1"
@@ -47,6 +48,7 @@ command -v node >/dev/null || P="$P nodejs"
 command -v curl >/dev/null || P="$P curl"
 command -v python3 >/dev/null || P="$P python3"
 command -v nft >/dev/null || [ -x /usr/sbin/nft ] || P="$P nftables"
+command -v dnsmasq >/dev/null || [ -x /usr/sbin/dnsmasq ] || P="$P dnsmasq-base"
 command -v chromium >/dev/null || command -v chromium-browser >/dev/null || P="$P chromium"
 [ -z "$P" ] || { apt-get update -q; DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends $P; }
 [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 18 ] || fail "Node.js ist zu alt. Bitte ein aktuelles Raspberry Pi OS nehmen."
@@ -83,8 +85,8 @@ fi
 echo "== 4/5 WLAN"
 nmcli connection delete opti-hotspot >/dev/null 2>&1 || true
 if [ "${HOTSPOT:-nein}" != ja ]; then
-  echo "   kein eigenes WLAN, der Pi bleibt im vorhandenen Netz"
-  nmcli -t -f NAME,TYPE connection show | sed -n 's/:802-11-wireless$//p' | while IFS= read -r c; do
+  echo "   der Pi bleibt im vorhandenen Netz; ein eigenes WLAN gibt es nur, wenn er kein bekanntes findet"
+  nmcli -t -f NAME,TYPE connection show | sed -n 's/:802-11-wireless$//p' | grep -vx opti-notnetz | while IFS= read -r c; do
     nmcli connection modify "$c" connection.autoconnect yes || true
   done
 else
@@ -110,7 +112,7 @@ for _ in $(seq 1 20); do sleep 1; curl -fsS -m 2 "http://127.0.0.1:$PORT/info" 2
 echo
 echo "Fertig. Version $V läuft."
 if [ "${HOTSPOT:-nein}" != ja ]; then
-  echo "Nach dem Neustart zeigt der Pi das Spiel im Vollbild. Die Adresse fürs Trainer-Menü steht oben am Beamer."
+  echo "Nach dem Neustart zeigt der Pi das Spiel im Vollbild. Trainer-Menü am Handy: http://$(hostname).local/t"
 else
   echo "Nach dem Neustart zeigt der Pi das Spiel im Vollbild und macht das WLAN „$HOTSPOT_SSID“ auf (Passwort: $HOTSPOT_PASS)."
   echo "Trainer-Menü: http://$HOTSPOT_IP/t"
