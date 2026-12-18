@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -188,7 +189,8 @@
     var changed = Math.abs(input.r - sent.r) > 0.004 || Math.abs(input.s - sent.s) > 0.004;
     if (!changed && now - sent.t < 500) return;
     sent.r = input.r; sent.s = input.s; sent.t = now;
-    wsSend({ t: 'in', r: Math.round(input.r * 1000) / 1000, s: Math.round(input.s * 1000) / 1000 });
+    // ts: Uhr vom Handy in ms. Damit spielt das Spiel die Werte gleichmäßig ab, auch wenn das WLAN mal stockt.
+    wsSend({ t: 'in', r: Math.round(input.r * 1000) / 1000, s: Math.round(input.s * 1000) / 1000, ts: Math.round(performance.now()) });
   }, 33);
 
   // ---------------------------------------------------------------- Anmelden

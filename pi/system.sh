@@ -139,6 +139,11 @@ Storage=volatile
 RuntimeMaxUse=32M
 E
 
+# Chromium soll nicht fragen, ob es die Seite übersetzen soll (die Seiten sind deutsch, das System meist englisch)
+for d in /etc/chromium /etc/chromium-browser; do
+  echo '{ "TranslateEnabled": false }' | put $d/policies/managed/opti-segelspiel.json 644
+done
+
 # Autostart des Vollbilds
 H=$(getent passwd "$APP_USER" | cut -d: -f6); A="$ROOT$H/.config/labwc/autostart"
 if ! grep -q 'aktuell/pi/kiosk.sh' "$A" 2>/dev/null; then

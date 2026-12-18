@@ -35,12 +35,15 @@ Kalibrierung vom Laptop gleich mit.
 
 ## Benutzen
 
-1. Handys ins Vereins-WLAN, dann den QR-Code am Beamer scannen.
-2. Trainer-Menü: Die Adresse steht oben am Beamer. Meist geht auch `http://opti.local/t`.
+1. Trainer-Handy ins Vereins-WLAN, dann den Aufkleber am Gehäuse scannen oder `http://opti.local/t` öffnen.
+2. Will jemand mit dem Handy mitsegeln? Trainer-Menü, Reiter **Ansicht**, **QR-Code** einschalten. Er ist von Anfang an aus.
 3. Zum Schluss den Pi ausschalten, siehe unten.
 
 **Warnung:** Das Trainer-Menü hat keine PIN. Jeder im Vereins-WLAN, der die Adresse kennt, kann es öffnen und den Pi auch
 ausschalten.
+
+Geht `opti.local` auf einem Handy nicht? Dann brauchst du die Adresse als Zahl. Sie steht auf einem anderen Trainer-Handy im
+Reiter **Pi** unter **Bild**, oder nach der Taste **T** auf einer Tastatur am Pi unten im Menü am Beamer.
 
 Öffnet der QR-Code keine Seite, obwohl das Handy im richtigen WLAN ist? Dann trennt der Router die Geräte voneinander
 („Client-Isolation“, oft in Gastnetzen). Abschalten lassen oder den Pi ein eigenes WLAN machen lassen, siehe unten.
@@ -80,7 +83,7 @@ dasselbe wie der Knopf auf der Platine. Die Polung ist egal. Setz ihn so, dass K
 1. Stell in `/etc/opti-segelspiel.conf` `HOTSPOT="ja"` ein. Name und Passwort stehen in derselben Datei.
 2. Gib ein: `sudo bash /opt/opti-segelspiel/aktuell/pi/install.sh && sudo reboot`
 
-- Am Beamer stehen dann zwei QR-Codes: erst WLAN, dann Mitsegeln. Das Trainer-Menü ist `http://10.42.0.1/t`.
+- Nach dem Einschalten im Trainer-Menü (Reiter **Ansicht**, **QR-Code**) stehen am Beamer dann zwei QR-Codes: erst WLAN, dann Mitsegeln. Das Trainer-Menü ist `http://10.42.0.1/t`.
 - Die Handys kommen nur bis zum Pi, nicht ins Internet. Manche melden das, trotzdem verbunden bleiben.
 - Für Updates braucht der Pi ein Netzwerkkabel oder ein WLAN, das du im Reiter **Pi** einträgst.
 - Das eigene WLAN läuft auf 5 GHz, damit es die Fernbedienungen (2,4 GHz, Kanal 1) nicht stört. Wenn ein altes Handy es nicht

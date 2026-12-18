@@ -7,7 +7,7 @@
 
   var D = Sim.D, W = Sim.WORLD, clamp = Sim.clamp, wrap = Sim.wrap, T = Sim.TUNE;
   var canvas = document.getElementById('c');
-  var ctx = canvas.getContext('2d');
+  var ctx = canvas.getContext('2d', { alpha: false }); // deckend: der Browser muss nichts darunter mischen (spart Arbeit auf dem Pi)
   var $ = function (id) { return document.getElementById(id); };
   var FONT = 'px system-ui, sans-serif';
 
@@ -175,7 +175,7 @@
     race: { phase: 'idle', t: 0, lastBeep: 99, results: [] },
     enc: { phase: 'idle', t: 1 },
     flashes: [], notes: [],
-    showQr: true,
+    showQr: false, // 18.12.2026 (Liam): von Anfang an aus, der Trainer schaltet ihn bei Bedarf im Menü ein
     spot: null,
     replay: null,
   };
@@ -424,7 +424,7 @@
         if (!b.remote) wsSend({ t: 'welcome', to: b.id, color: b.color, colorName: b.colorName, name: b.name });
         if (state.mode === 'ausweichen' && b.parked) askOne(b);
       } else if (m.t === 'in' && b) {
-        if (b.remote && typeof m.ts === 'number') remoteIn(b, clamp(+m.r || 0, -1, 1), clamp(+m.s || 0, 0, 1), m.ts);
+        if (typeof m.ts === 'number') remoteIn(b, clamp(+m.r || 0, -1, 1), clamp(+m.s || 0, 0, 1), m.ts);
         else {
           b.inR = clamp(+m.r || 0, -1, 1);
           b.inS = clamp(+m.s || 0, 0, 1);
@@ -499,7 +499,7 @@
       help: state.help, qr: state.showQr, race: state.race.phase, raceT: Math.round(state.race.t), boats: boats,
       isRace: isRace(), course: COURSES[state.course].n, courseKey: state.course, courses: COURSE_ORDER.map(function (k) { return { k: k, n: COURSES[k].n }; }),
       botLvl: BOT_LV[state.botLevel], botLevel: state.botLevel, modeInfo: MODES[state.mode].info, tack: state.easyTack, teams: state.teams, pen: state.penalties, dirty: state.dirtyAir, hunters: state.hunters, coinN: state.coinN, easy: state.encEasy, inner: state.encInner, replay: !!state.replay,
-      optis: state.optis || null, cal: calInfo(), boatClass: state.boatClass,
+      optis: state.optis || null, cal: calInfo(), boatClass: state.boatClass, bild: spielStat.info, addr: joinInfo.trainer || '',
     });
   }
   setInterval(sendState, 500);
@@ -696,7 +696,7 @@
         goal = b.y > LINE.y && b.x > LINE.x1 + 20 && b.x < LINE.x2 - 20 ? { x: gx, y: LINE.y - 70 } : { x: gx, y: LINE.y + 70 };
       } else if (state.race.phase === 'racing' && state.mode === 'dreieck') goal = triGoal(b);
       else if (state.race.phase === 'racing' && b.leg === 1) goal = roundGoal(b, m.marks[0], 0, 'r1');
-      else if (state.race.phase === 'racing') goal = { x: (LINE.x1 + LINE.x2) / 2, y: LINE.y + 80 };
+      else if (state.race.phase === 'racing') goal = finishGoal(b, (LINE.x1 + LINE.x2) / 2, LINE.y, 1, 80);
     }
     if (!goal) {
       b.botT -= dt;
@@ -796,7 +796,7 @@
         }
       }
     });
-    if (Math.floor(state.t * 2) !== Math.floor((state.t - 1 / 60) * 2)) fixHunters(false);
+    if (Math.floor(state.t * 2) !== Math.floor((state.t - stepDt) * 2)) fixHunters(false);
   }
 
   // ------------------------------------------------------------------ Tonne berührt (Wettfahrtregel 31): ein Strafkringel
@@ -1300,7 +1300,7 @@
       if (state.t < b.frozen) b.status = 'Gekapert!';
       else {
         b.status = '';
-        b.safeT += 1 / 60;
+        b.safeT += stepDt;
         if (b.safeT >= 10) { b.safeT -= 10; addPoints(b, 1); flash(b.x, b.y, b.color); }
       }
     } else if (state.mode === 'folgen' && !b.leader) {
@@ -1313,7 +1313,7 @@
         }
       }
       b.status = near ? 'Im Kielwasser' : 'Zum Lotsen';
-      if (near) { b.followT += 1 / 60; if (b.followT >= 5) { b.followT -= 5; addPoints(b, 1); flash(b.x, b.y, b.color); } }
+      if (near) { b.followT += stepDt; if (b.followT >= 5) { b.followT -= 5; addPoints(b, 1); flash(b.x, b.y, b.color); } }
     } else if (isRace()) {
       var r = state.race, inLine = b.x > LINE.x1 && b.x < LINE.x2;
       if (r.phase === 'idle') b.status = 'Warten auf Start';
@@ -1433,9 +1433,18 @@
     if (b.gwp < 2 && dist(b, wps[b.gwp]) < 45) b.gwp++;
     return wps[b.gwp];
   }
+  // Ziel für Computer-Boote (18.12.2026): durch die Linie, dir = 1 nach unten, -1 nach oben. Kommt ein Boot an der Linie vorbei oder
+  // mit offenem Kringel hindurch, muss es zurück auf die andere Seite und noch einmal durch. Vorher kreiste es hinter
+  // der Linie und die Regatta wurde nie fertig (2 von 150).
+  function finishGoal(b, x, y, dir, past) {
+    var d = (b.y - y) * dir; // > 0: schon hinter der Linie
+    if (b.finLeg !== b.leg) { b.finLeg = b.leg; b.finBack = false; }
+    if (d > 30) b.finBack = true; else if (d < -50) b.finBack = false;
+    return { x: x, y: b.finBack ? y - dir * 110 : y + dir * past };
+  }
   function triGoal(b) {
     var k = b.leg - 1;
-    if (k >= TRI.length) return { x: (FIN.x1 + FIN.x2) / 2, y: FIN.y + (FIN.up ? -50 : 60) };
+    if (k >= TRI.length) return finishGoal(b, (FIN.x1 + FIN.x2) / 2, FIN.y, FIN.up ? -1 : 1, FIN.up ? 50 : 60);
     if (TRI[k].gate) return gateGoal(b, TRI[k]);
     return roundGoal(b, TRI[k], TRI[k].side === 'bb' ? 1 : -1, b.leg);
   }
@@ -1485,7 +1494,7 @@
   function startRace() {
     if (!isRace()) return;
     startShift();
-    state.boats.forEach(function (b) { b.leg = 0; b.ocs = false; b.finish = null; b.rank = 0; b.gLeg = -1; b.wpLeg = -1; });
+    state.boats.forEach(function (b) { b.leg = 0; b.ocs = false; b.finish = null; b.rank = 0; b.gLeg = -1; b.wpLeg = -1; b.finLeg = -1; });
     state.race = { phase: 'count', t: 30, lastBeep: 99, results: [] };
     state.paused = false;
     beep(520, 0.5, 0.12);
@@ -1512,7 +1521,9 @@
   }
 
   // ------------------------------------------------------------------ Simulation
+  var stepDt = 1 / 60; // Länge des laufenden Schritts, für Zähler in Funktionen ohne dt
   function step(dt) {
+    stepDt = dt;
     state.t += dt;
 
     windShiftStep(dt);
@@ -1817,6 +1828,10 @@
     view.cw = window.innerWidth; view.ch = window.innerHeight;
     if (kiosk) view.dpr = Math.min(view.dpr, 1920 / view.cw); // 4K-Beamer: der Pi zeichnet trotzdem nur in Full HD
     canvas.width = Math.round(view.cw * view.dpr); canvas.height = Math.round(view.ch * view.dpr);
+    // Windpfeil, Schriften, Listen und QR-Code haben feste Größen, gedacht für Full HD. Größere Bildschirme (18.12.2026, Liams
+    // 4K-Fernseher): mitwachsen, sonst sind sie dort halb so groß. Kleinere bleiben, wie sie sind.
+    view.u = Math.max(1, Math.min(view.cw / 1920, view.ch / 1080));
+    document.documentElement.style.setProperty('--u', view.u.toFixed(3));
     view.barH = 0; // keine Leiste mehr unten: das Feld nutzt den ganzen Bildschirm
     view.s = Math.min(view.cw / W.w, (view.ch - view.barH) / W.h);
     view.ox = (view.cw - W.w * view.s) / 2;
@@ -1835,29 +1850,66 @@
   }
 
   var GUST_SHADE = { gust: 0.34, field: 0.38 }; // wie stark Böen und Windfelder das Wasser abdunkeln (0 … 1)
-  function drawWater(windDir) {
-    ctx.fillStyle = '#12456f'; ctx.fillRect(0, 0, view.cw, view.ch);
-    ctx.save();
-    ctx.translate(view.ox, view.oy); ctx.scale(view.s, view.s);
-    ctx.fillStyle = '#1f6fa8'; ctx.fillRect(0, 0, W.w, W.h);
-    ctx.beginPath(); ctx.rect(0, 0, W.w, W.h); ctx.clip();
+  // Wasser mit Böen: Die weichen Verläufe über das halbe Feld waren mehr als die Hälfte der ganzen Zeichenarbeit. Darum
+  // entstehen sie auf einer kleinen Leinwand (1/5 der Breite und Höhe) und werden auf vier Streifen in Bildschirmgröße
+  // vergrößert, in jedem Bild nur einer reihum. Die Böen haben keine scharfen Kanten und ziehen in vier Bildern nur etwa 4 px
+  // weiter, deshalb sieht man keinen Unterschied.
+  var WK = 5, WN = 4, water = { small: null, st: [], i: 0, key: '' };
+  function newCanvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return { c: c, x: c.getContext('2d', { alpha: false }) }; }
+  function waterStrip(i) { // Streifen i neu zeichnen (in echten Bildpunkten, mit Rand)
+    var s = water.st[i], x = s.x, k = view.s * view.dpr * WK;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    if (view.ox > 0.5 || view.oy > 0.5) { x.fillStyle = '#12456f'; x.fillRect(0, 0, s.c.width, s.c.height); }
+    x.drawImage(water.small.c, view.ox * view.dpr, view.oy * view.dpr - s.y, water.small.c.width * k, water.small.c.height * k);
+  }
+  function waterUpdate() {
+    var key = canvas.width + 'x' + canvas.height, all = false;
+    if (water.key !== key) { // erstes Mal oder andere Fenstergröße
+      water.key = key; all = true; water.st = [];
+      if (!water.small) water.small = newCanvas(Math.ceil(W.w / WK), Math.ceil(W.h / WK));
+      for (var y = 0, h = Math.ceil(canvas.height / WN); y < canvas.height; y += h) { var s = newCanvas(canvas.width, Math.min(h, canvas.height - y)); s.y = y; water.st.push(s); }
+    }
+    if (!water.on) all = true; // gerade kam die erste Bö
+    water.on = true;
+    if (all) { drawGusts(water.small.x); for (var i = 0; i < water.st.length; i++) waterStrip(i); water.i = 0; return; }
+    if (water.i === 0) drawGusts(water.small.x);
+    waterStrip(water.i); water.i = (water.i + 1) % water.st.length;
+  }
+  function drawGusts(c) {
+    c.setTransform(1 / WK, 0, 0, 1 / WK, 0, 0);
+    c.fillStyle = '#1f6fa8'; c.fillRect(0, 0, W.w, W.h);
     for (var i = 0; i < state.gusts.length; i++) {
       var g = state.gusts[i], lobes = g.lobes || [{ a: 0, c: 0, ra: g.r, rc: g.r, s: 1 }], fade = g.lobes ? gustFade(g) : 1;
-      ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(g.ang != null ? g.ang : state.wind.dir);
+      c.save(); c.translate(g.x, g.y); c.rotate(g.ang != null ? g.ang : state.wind.dir);
       for (var j = 0; j < lobes.length; j++) {
         // Abdunkeln: Böen bis 34 % (je nach Stärke), große Windfelder 38 %, innen gleichmäßig, zum Rand weich.
         // Verlauf: 28.11. sanft (Böen 20 %, Felder 17 %), dann Felder 28 % („je nach Beamer schwierig zu erkennen"),
         // 29.11. beides kräftiger (Liam: „die Schattierung für Böen ist noch nicht stark genug"). Stellschraube GUST_SHADE.
         var L = lobes[j], al = (L.field ? GUST_SHADE.field : GUST_SHADE.gust * L.s) * fade, k2 = L.field ? [0.85, 0.4] : [0.8, 0.3];
-        ctx.save(); ctx.translate(L.c, L.a); ctx.scale(L.rc, L.ra);
-        var gr = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        c.save(); c.translate(L.c, L.a); c.scale(L.rc, L.ra);
+        var gr = c.createRadialGradient(0, 0, 0, 0, 0, 1);
         gr.addColorStop(0, 'rgba(6,36,74,' + al.toFixed(3) + ')'); gr.addColorStop(0.45, 'rgba(6,36,74,' + (al * k2[0]).toFixed(3) + ')');
         gr.addColorStop(0.8, 'rgba(6,36,74,' + (al * k2[1]).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(6,36,74,0)');
-        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill();
-        ctx.restore();
+        c.fillStyle = gr; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill();
+        c.restore();
       }
-      ctx.restore();
+      c.restore();
     }
+  }
+  function drawWater(windDir) {
+    if (state.gusts.length) {
+      waterUpdate();
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      for (var i = 0; i < water.st.length; i++) ctx.drawImage(water.st[i].c, 0, water.st[i].y);
+      ctx.restore();
+    } else {
+      water.on = false;
+      if (view.ox > 0.5 || view.oy > 0.5) { ctx.fillStyle = '#12456f'; ctx.fillRect(0, 0, view.cw, view.ch); ctx.fillStyle = '#1f6fa8'; ctx.fillRect(view.ox, view.oy, W.w * view.s, W.h * view.s); }
+      else { ctx.fillStyle = '#1f6fa8'; ctx.fillRect(0, 0, view.cw, view.ch); }
+    }
+    ctx.save();
+    ctx.translate(view.ox, view.oy); ctx.scale(view.s, view.s);
+    ctx.beginPath(); ctx.rect(0, 0, W.w, W.h); ctx.clip();
     var wx = -Math.sin(windDir), wy = Math.cos(windDir);
     ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
     ctx.beginPath();
@@ -2326,7 +2378,7 @@
     var cw = view.cw, list = players(), u = clamp(view.ch / 720, 0.85, 1.7);
     if (!list.length) {
       ctx.font = '500 ' + Math.round(18 * u) + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      textOutline('Noch niemand an Bord: QR-Code scannen oder K für ein Tastatur-Boot drücken', cw / 2, view.ch - 16, '#cfe3f7');
+      textOutline(state.showQr ? 'Noch niemand an Bord: QR-Code scannen' : 'Noch niemand an Bord: Opti einschalten. Mit dem Handy: Trainer-Menü, QR-Code anzeigen', cw / 2, view.ch - 16, '#cfe3f7');
       return;
     }
     var w = 164 * u, pad = 5 * u, rh = 38 * u, x = cw - 12 - w;
@@ -2399,6 +2451,9 @@
         connected: true, trimHelp: 0, trim: { state: P.luff ? 'luff' : 'good', eff: 1 } }, windDir, dim);
     }
     ctx.restore();
+    // ab hier in „Full-HD-Punkten“: view.cw und view.ch sind so lange um view.u kleiner
+    var cw0 = view.cw, ch0 = view.ch;
+    ctx.scale(view.u, view.u); view.cw = cw0 / view.u; view.ch = ch0 / view.u;
     drawHud(windDir);
     drawCards();
     if (state.sys && state.sys.state === 'busy' && state.sys.msg) { // Update läuft: auch am Beamer zeigen
@@ -2409,6 +2464,7 @@
     }
     if (state.diag && !state.cal) drawDiag();
     if (state.cal) drawCal();
+    view.cw = cw0; view.ch = ch0;
   }
 
   // ------------------------------------------------------------------ Fernbedienungen: gleichmäßig abspielen
@@ -2418,6 +2474,9 @@
   // wann es angekommen ist, und das Spiel spielt die Werte genau in diesem Takt ab, um ein paar Millisekunden
   // versetzt und dazwischen gleitend. Der Versatz passt sich selbst an: so klein, wie es die Schwankung erlaubt.
   var RQ_MIN = 6, RQ_MAX = 60; // Versatz in ms (Grenzen); seit 17.12.2026 60 statt 40, weil die Werte alle 30-40 ms kommen
+  // Handys (seit 18.12.2026): gleiche Technik, der Zeitstempel kommt vom Handy. Vorher sprang die Pinne mit jedem Wert, also
+  // nur in jedem zweiten Bild. Im WLAN schwankt die Laufzeit stärker als über Funk und USB, darum eine höhere Grenze.
+  var RQ_MAX_HANDY = 100;
   var rqStat = { jit: 0, late: 0 };
   function remoteIn(b, r, sh, ts) {
     var now = performance.now(), q = b.rq || (b.rq = []);
@@ -2436,6 +2495,18 @@
     // größeren Abständen, aber mit winzigen Änderungen; kurz Anhalten fällt da nicht auf (sonst wäre der Versatz
     // unnötig groß, gemessen bei Liam: oft 40 ms).
     var last = q.length ? q[q.length - 1] : null, dtS = last ? ts - last.t : 999;
+    if (!b.remote) {
+      // Uhr vom Handy stand kurz (Bildschirm aus, anderes Programm): kommen 1 s lang alle Werte „zu spät“, stimmt der
+      // Uhrenabstand nicht mehr. Dann neu bestimmen, sonst würde so lange nichts geglättet.
+      b.rqN = (b.rqN || 0) + 1; b.rqLo = b.rqN === 1 ? j : Math.min(b.rqLo, j);
+      if (b.rqN >= 30) {
+        if (b.rqLo > 40) { b.rqOff += b.rqLo; j -= b.rqLo; b.rqJit = 0; }
+        b.rqN = 0;
+      }
+      j = Math.min(j, RQ_MAX_HANDY);
+      // In Ruhe sendet das Handy nur alle 500 ms. Damit die erste Bewegung danach nicht auf die ganze Pause verteilt wird:
+      if (last && dtS > 70) { q.push({ t: ts - 33, r: last.r, s: last.s }); dtS = 33; }
+    }
     var sichtbar = last && (Math.abs(r - last.r) > 0.01 || Math.abs(sh - last.s) > 0.01);
     b.rqJit = Math.max(j + (dtS <= 70 && sichtbar ? dtS : 0), (b.rqJit || 0) - 0.08);
     rqStat.jit = Math.max(rqStat.jit, j);
@@ -2447,10 +2518,10 @@
   function remotePlay(now) {
     state.boats.forEach(function (b) {
       var q = b.rq;
-      if (!b.remote || !q || !q.length) return;
+      if (!q || !q.length) return;
       // Versatz: knapp über der gemessenen Schwankung. Steigt höchstens 1 ms pro Bild (dann läuft es kurz minimal
       // langsamer, ohne Rückwärtsruck), fällt sehr langsam
-      var want = clamp(b.rqJit - 8, RQ_MIN, RQ_MAX); // knapp unter dem Bedarf: ganz selten ein Bild ohne Bewegung, dafür weniger Verzögerung
+      var want = clamp(b.rqJit - 8, RQ_MIN, b.remote ? RQ_MAX : RQ_MAX_HANDY); // knapp unter dem Bedarf: ganz selten ein Bild ohne Bewegung, dafür weniger Verzögerung
       b.rqDelay += clamp(want - b.rqDelay, -0.05, 1);
       var pt = now - b.rqOff - b.rqDelay;
       if (b.rqPt != null && pt < b.rqPt) pt = b.rqPt; // nie rückwärts
@@ -2463,12 +2534,13 @@
     });
   }
   // einmal pro Sekunde an den Server fürs Protokoll (opti-diagnose.txt): Bildrate, längste Bildpause, Schwankung
-  var spielStat = { frames: 0, frame: 0, last: 0, t0: 0 };
+  var spielStat = { frames: 0, frame: 0, last: 0, t0: 0, info: null };
   function spielDiag(now) {
     if (spielStat.last) spielStat.frame = Math.max(spielStat.frame, now - spielStat.last);
     spielStat.last = now; spielStat.frames++;
     if (!spielStat.t0) spielStat.t0 = now;
     if (now - spielStat.t0 < 1000) return;
+    spielStat.info = { fps: Math.round(spielStat.frames * 1000 / (now - spielStat.t0)), max: Math.round(spielStat.frame), w: canvas.width, h: canvas.height }; // fürs Trainer-Menü, Reiter Pi
     var n = 0, buf = 0;
     state.boats.forEach(function (b) { if (b.remote && b.rq && b.connected) { n++; buf = Math.max(buf, b.rqDelay || 0); } });
     if (n) wsSend({ to: 'optis', t: 'diagSpiel', fps: spielStat.frames * 1000 / (now - spielStat.t0), frame: spielStat.frame, n: n,
@@ -2634,20 +2706,24 @@
   }
 
   // ------------------------------------------------------------------ Schleife
-  var last = 0, acc = 0, STEP = 1 / 60;
+  // Seit 18.12.2026 rechnet jedes Bild genau die Zeit, die seit dem vorigen vergangen ist (in Schritten bis etwa 1/60 s).
+  // Vorher waren die Schritte fest 1/60 s lang. Zeigt der Bildschirm nicht genau 60 Bilder pro Sekunde, bekam dadurch mal
+  // ein Bild keinen und das nächste zwei Schritte: Die Boote zuckten (am Pi gesehen).
+  var last = 0, STEP = 1 / 60;
   function frame(now) {
     var dt = Math.min(0.1, (now - last) / 1000 || 0);
     last = now;
     if (state.cal) calUpdate(dt);
     if (state.diag) diagFrame(now);
-    remotePlay(now);
     spielDiag(now);
+    var run = !state.replay && !state.paused && state.started && dt > 0;
+    if (!run) remotePlay(now);
     if (state.replay) {
       state.replay.f += dt * 20; // doppelte Geschwindigkeit
       if (state.replay.f >= rec.length) { state.replay = null; syncPanel(); }
-    } else if (!state.paused && state.started) {
-      acc += dt;
-      while (acc >= STEP) { step(STEP); acc -= STEP; }
+    } else if (run) {
+      var n = Math.max(1, Math.ceil(dt / STEP - 0.25)), h = dt / n;
+      for (var i = 1; i <= n; i++) { remotePlay(now - (dt - i * h) * 1000); step(h); }
     }
     draw();
     requestAnimationFrame(frame);
@@ -2679,9 +2755,6 @@
     $('btnTack').textContent = 'Wenden und Halsen: ' + (state.easyTack ? 'leicht' : 'echt');
     $('joins').hidden = !state.showQr || !!state.cal;
     $('btnTrainer').hidden = trainerCount > 0 || kiosk; // Trainer-Handy verbunden: Knopf am Beamer ausblenden
-    // auf dem Pi gibt es keine Tastatur: zeigen, wo das Trainer-Menü ist, bis ein Trainer-Handy verbunden ist
-    $('kioskInfo').hidden = !kiosk || trainerCount > 0 || !joinInfo.trainer;
-    $('kioskInfo').textContent = 'Trainer-Menü am Handy: ' + (joinInfo.trainer || '');
   }
   var botN = 0;
   var BOT_NAMES = ['Lena', 'Ben', 'Mia', 'Ida', 'Max', 'Paul', 'Lotta', 'Finn', 'Hanna', 'Jonas']; // keine Namen der Optis

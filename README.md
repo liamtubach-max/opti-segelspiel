@@ -10,7 +10,7 @@ Auf dem Laptop (für den Raspberry Pi siehe [pi/ANLEITUNG.md](pi/ANLEITUNG.md)):
 1. Einmalig [Node.js](https://nodejs.org) installieren (LTS-Version).
 2. Windows: `start.bat` doppelklicken. Sonst im Ordner ein Terminal öffnen: `node server.js`
 3. Am Laptop öffnet sich `http://localhost:8080`. Das ist das Bild für den Beamer.
-4. Handys ins gleiche WLAN wie den Laptop, QR-Code scannen, Namen eingeben.
+4. Handys ins gleiche WLAN wie den Laptop. Taste Q zeigt den QR-Code (er ist von Anfang an aus): scannen, Namen eingeben.
 
 Wenn Windows beim ersten Start nach der Firewall fragt: Zugriff für private Netzwerke erlauben,
 sonst kommen die Handys nicht durch. Zeigt der QR-Code die falsche Adresse (z. B. bei VPN),

@@ -227,7 +227,9 @@ wss.on('connection', (ws, req) => {
     } else if (m.t === 'vote' && id) {
       toDisplays({ t: 'vote', id, v: String(m.v || '').slice(0, 24) });
     } else if (m.t === 'in' && id) {
-      toDisplays({ t: 'in', id, r: clamp(m.r, -1, 1), s: clamp(m.s, 0, 1) });
+      const inp = { t: 'in', id, r: clamp(m.r, -1, 1), s: clamp(m.s, 0, 1) };
+      if (Number.isFinite(m.ts)) inp.ts = m.ts; // Uhr vom Handy, fürs gleichmäßige Abspielen
+      toDisplays(inp);
     }
   });
   ws.on('close', () => {

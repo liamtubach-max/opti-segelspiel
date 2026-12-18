@@ -1,27 +1,28 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Opti-Segelspiel</title>
 <style>
+  /* --u: Vergrößerung der Anzeige auf Bildschirmen über Full HD (setzt game.js), auf 4K also 2 */
+  :root { --u: 1; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0d2a45; color: #fff;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
   canvas#c { display: block; width: 100vw; height: 100vh; }
-  #joins { position: fixed; top: 14px; right: 14px; display: flex; align-items: flex-start; gap: 10px; }
+  #joins { position: fixed; top: calc(14px * var(--u)); right: calc(14px * var(--u)); transform: scale(var(--u)); transform-origin: top right; display: flex; align-items: flex-start; gap: 10px; }
   .join { background: #fff; color: #0d2a45; border-radius: 14px; padding: 12px; text-align: center; width: 190px; box-sizing: content-box; }
   #join { cursor: pointer; }
   .join canvas { width: 166px; height: 166px; image-rendering: pixelated; display: block; margin: 0 auto 6px; }
   .join b { display: block; font-size: 16px; }
   .join span { display: block; font-size: 12px; word-break: break-all; margin-top: 2px; }
-  #kioskInfo { position: fixed; top: 22px; left: 150px; font-size: 16px; font-weight: 600; padding: 8px 14px; border-radius: 10px;
-    background: rgba(8,24,42,.8); color: #ffd166; }
   .kiosk, .kiosk * { cursor: none !important; }
-  #btnTrainer { position: fixed; top: 14px; left: 150px; font: inherit; font-size: 14px; padding: 8px 14px;
+  #btnTrainer { position: fixed; top: calc(14px * var(--u)); left: calc(150px * var(--u)); transform: scale(var(--u)); transform-origin: top left; font: inherit; font-size: 14px; padding: 8px 14px;
     border-radius: 10px; border: 0; background: rgba(255,255,255,.16); color: #fff; cursor: pointer; }
   #btnTrainer:hover { background: rgba(255,255,255,.28); }
-  #panel { position: fixed; top: 160px; left: 14px; width: 330px; max-height: calc(100vh - 300px); overflow: auto;
+  #panel { position: fixed; top: calc(160px * var(--u)); left: calc(14px * var(--u)); transform: scale(var(--u)); transform-origin: top left; width: 330px; max-height: calc(100vh / var(--u) - 300px); overflow: auto;
     background: rgba(8,24,42,.95); border-radius: 14px; padding: 12px 14px 14px; }
   #panel h3 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: #9fc3e6; }
   #panel h3:first-child { margin-top: 0; }
@@ -37,8 +38,8 @@
   #panel p { margin: 8px 0 0; font-size: 12px; color: #9fc3e6; line-height: 1.4; }
   #startOverlay { position: fixed; inset: 0; background: rgba(8,24,42,.82); display: flex; align-items: center;
     justify-content: center; flex-direction: column; cursor: pointer; text-align: center; }
-  #startOverlay h1 { font-size: 46px; margin: 0 0 10px; font-weight: 700; }
-  #startOverlay p { font-size: 20px; margin: 4px 0; color: #cfe3f7; }
+  #startOverlay h1 { font-size: calc(46px * var(--u)); margin: 0 0 10px; font-weight: 700; }
+  #startOverlay p { font-size: calc(20px * var(--u)); margin: 4px 0; color: #cfe3f7; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -58,7 +59,6 @@
     <span id="url"></span>
   </div>
 </div>
-<div id="kioskInfo" hidden></div>
 
 <button id="btnTrainer">Trainer (T)</button>
 <div id="panel" hidden>
