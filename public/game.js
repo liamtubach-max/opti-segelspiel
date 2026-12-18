@@ -2534,18 +2534,18 @@
     });
   }
   // einmal pro Sekunde an den Server fürs Protokoll (opti-diagnose.txt): Bildrate, längste Bildpause, Schwankung
-  var spielStat = { frames: 0, frame: 0, last: 0, t0: 0, info: null };
+  var spielStat = { frames: 0, frame: 0, last: 0, t0: 0, work: 0, info: null };
   function spielDiag(now) {
     if (spielStat.last) spielStat.frame = Math.max(spielStat.frame, now - spielStat.last);
     spielStat.last = now; spielStat.frames++;
     if (!spielStat.t0) spielStat.t0 = now;
     if (now - spielStat.t0 < 1000) return;
-    spielStat.info = { fps: Math.round(spielStat.frames * 1000 / (now - spielStat.t0)), max: Math.round(spielStat.frame), w: canvas.width, h: canvas.height }; // fürs Trainer-Menü, Reiter Pi
+    spielStat.info = { fps: Math.round(spielStat.frames * 1000 / (now - spielStat.t0)), max: Math.round(spielStat.frame), ms: Math.round(spielStat.work / spielStat.frames * 10) / 10, w: canvas.width, h: canvas.height }; // fürs Trainer-Menü, Reiter Pi
     var n = 0, buf = 0;
     state.boats.forEach(function (b) { if (b.remote && b.rq && b.connected) { n++; buf = Math.max(buf, b.rqDelay || 0); } });
     if (n) wsSend({ to: 'optis', t: 'diagSpiel', fps: spielStat.frames * 1000 / (now - spielStat.t0), frame: spielStat.frame, n: n,
       jit: rqStat.jit, buf: buf, late: rqStat.late });
-    spielStat.frames = 0; spielStat.frame = 0; spielStat.t0 = now; rqStat.jit = 0; rqStat.late = 0;
+    spielStat.frames = 0; spielStat.frame = 0; spielStat.work = 0; spielStat.t0 = now; rqStat.jit = 0; rqStat.late = 0;
   }
 
   // ------------------------------------------------------------------ Fernbedienungen: Diagnose (Taste D)
@@ -2711,7 +2711,7 @@
   // ein Bild keinen und das nächste zwei Schritte: Die Boote zuckten (am Pi gesehen).
   var last = 0, STEP = 1 / 60;
   function frame(now) {
-    var dt = Math.min(0.1, (now - last) / 1000 || 0);
+    var dt = Math.min(0.1, (now - last) / 1000 || 0), w0 = performance.now();
     last = now;
     if (state.cal) calUpdate(dt);
     if (state.diag) diagFrame(now);
@@ -2726,6 +2726,7 @@
       for (var i = 1; i <= n; i++) { remotePlay(now - (dt - i * h) * 1000); step(h); }
     }
     draw();
+    spielStat.work += performance.now() - w0;
     requestAnimationFrame(frame);
   }
 

@@ -103,6 +103,15 @@
   #tabs button { flex: 1 1 0; min-height: 50px; font-size: 14px; background: transparent; color: #9fc3e6; padding: 6px 2px; }
   #tabs button.on { background: #1d4e7e; color: #fff; font-weight: 600; }
   [hidden] { display: none !important; }
+  .lr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 9px 0 0; font-size: 15px; color: #b9d4ee; }
+  .lr > span { display: inline; margin: 0; font-size: 15px; color: #b9d4ee; }
+  .lr > span + span { color: #7be0a2; text-align: right; }
+  .lr.l1 > span + span { color: #ffd166; }
+  .lr.l2 > span + span { color: #ff9a8a; }
+  .lb { flex: 1 1 100%; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .lb i { display: block; height: 100%; border-radius: 3px; background: #2fbf71; transition: width .6s; }
+  .l1 .lb i { background: #f2c14e; }
+  .l2 .lb i { background: #ff7a66; }
 </style>
 </head>
 <body>
@@ -268,8 +277,11 @@
       <input id="wPass" placeholder="Passwort" maxlength="63" type="password" autocomplete="off">
       <div class="row"><button id="bWifi" class="wide">Speichern</button></div>
     </div>
-    <h2>Bild</h2>
-    <div class="block"><span id="bildTxt">Wird gemessen …</span></div>
+    <h2>Auslastung</h2>
+    <div class="block" id="last">
+      <b id="lastFazit">Wird gemessen …</b>
+      <div id="lastRows"></div>
+    </div>
     <h2>Pi</h2>
     <div class="row"><button id="bOff">Ausschalten</button><button id="bReboot">Neu starten</button></div>
     <p class="note">Vor dem Ausstecken ausschalten und warten, bis die Lampe am Pi rot leuchtet.</p>
@@ -309,6 +321,7 @@
         version = m.v || version; return;
       }
       if (m.t === 'sys') { renderSys(m); return; }
+      if (m.t === 'pi') { renderLast(m); return; }
       if (m.t === 'ok') setConn(m.display ? 'verbunden' : 'Spiel am Beamer ist noch nicht offen', m.display);
       else if (m.t === 'state') { gotState = Date.now(); render(m); }
     };
@@ -342,7 +355,7 @@
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function render(s) {
     // Reiter Pi: läuft das Bild flüssig? Und die Adresse als Zahl, falls opti.local auf einem Handy nicht geht
-    if (s.bild) txt($('bildTxt'), s.bild.fps + ' Bilder pro Sekunde, längste Pause ' + s.bild.max + ' ms. Gut sind etwa 60 Bilder und 17 ms.' + (s.addr ? ' Adresse: ' + s.addr : ''));
+    lastBild = s.bild || null; lastAddr = s.addr || '';
     setConn('verbunden', true);
     // Übungen, gruppiert
     var key = s.modes.map(function (m) { return m.k; }).join();
@@ -485,6 +498,49 @@
   }
 
   // ---------------------------------------------------------------- Raspberry Pi
+  // Auslastung: jede Zeile mit Balken, Farbe und kurzem Wort, oben in einem Satz, was los ist
+  var lastBild = null, lastAddr = '', lastEls = {};
+  function lastRow(key, name, val, pct, level) { // level: 0 gut, 1 knapp, 2 schlecht
+    var e = lastEls[key];
+    if (!e) {
+      e = lastEls[key] = { r: document.createElement('div'), n: document.createElement('span'), v: document.createElement('span'), b: document.createElement('i'), f: document.createElement('i') };
+      e.r.className = 'lr'; e.b.className = 'lb'; e.b.appendChild(e.f); e.r.appendChild(e.n); e.r.appendChild(e.v); e.r.appendChild(e.b);
+      $('lastRows').appendChild(e.r);
+    }
+    hid(e.r, val == null);
+    if (val == null) return;
+    txt(e.n, name); txt(e.v, val);
+    var cls = 'lr l' + level; if (e.r.className !== cls) e.r.className = cls;
+    hid(e.b, pct == null);
+    if (pct != null) { var w = Math.max(2, Math.min(100, Math.round(pct))) + '%'; if (e.f.style.width !== w) e.f.style.width = w; }
+  }
+  function renderLast(p) {
+    var lv = function (v, a, b) { return v >= b ? 2 : v >= a ? 1 : 0; }, b = lastBild, bs = p.bild, soll = bs && bs.hz ? Math.min(60, bs.hz) : 60;
+    var fl = b ? (b.fps >= soll * 0.93 ? 0 : b.fps >= soll * 0.75 ? 1 : 2) : 0;
+    if (b && bs && bs.hz && bs.hz < 49) fl = 2;
+    lastRow('fps', 'Bild', b ? b.fps + ' pro Sekunde' : null, b ? b.fps / 60 * 100 : null, fl);
+    lastRow('max', 'Längste Pause', b ? b.max + ' ms' : null, null, b ? lv(b.max, 40, 80) : 0);
+    lastRow('ms', 'Rechenzeit je Bild', b && b.ms != null ? String(b.ms).replace('.', ',') + ' ms' : null, b ? b.ms / 16.7 * 100 : null, b ? lv(b.ms, 10, 15) : 0);
+    lastRow('gpu', 'Grafik', p.gpu == null ? null : p.gpu + ' %', p.gpu, lv(p.gpu, 75, 92));
+    lastRow('cpu', 'Prozessor', p.cpu == null ? null : p.cpu + ' %', p.cpu, lv(p.cpu, 60, 85));
+    var mp = p.mem ? p.mem / p.memAll * 100 : 0, gb = function (m) { return (m / 1024).toFixed(1).replace('.', ','); };
+    lastRow('mem', 'Speicher', p.mem ? gb(p.mem) + ' von ' + gb(p.memAll) + ' GB' : null, mp, lv(mp, 75, 90));
+    lastRow('temp', 'Temperatur', p.temp == null ? null : p.temp + ' °C', p.temp == null ? null : p.temp / 85 * 100, p.heat ? 2 : lv(p.temp, 70, 80));
+    lastRow('volt', 'Netzteil', p.volt == null ? null : p.volt === 1 ? 'zu schwach' : p.volt === 2 ? 'war kurz zu schwach' : 'gut', null, p.volt === 1 ? 2 : p.volt === 2 ? 1 : 0);
+    lastRow('net', 'Netz', !p.net ? 'nicht verbunden' : p.net === 'kabel' ? 'Kabel' : 'WLAN' + (p.sig ? ', Empfang ' + (p.sig > -60 ? 'gut' : p.sig > -72 ? 'mittel' : 'schwach') + ' (' + p.sig + ' dBm)' : ''), null, !p.net ? 2 : p.sig ? lv(-p.sig, 60, 72) : 0);
+    lastRow('scr', 'Bildschirm', bs ? bs.w + ' × ' + bs.h + ', ' + bs.hz + ' Hz' : null, null, bs && bs.hz < 49 ? 2 : 0);
+    lastRow('addr', 'Adresse', lastAddr || null, null, 0);
+    var t = p.volt === 1 ? 'Das Netzteil ist zu schwach. Der Pi 5 braucht eins mit 27 Watt.'
+      : p.heat || p.temp >= 80 ? 'Der Pi ist zu heiß. Prüf den Lüfter.'
+      : !b ? 'Das Bild am Beamer antwortet nicht.'
+      : bs && bs.hz < 49 ? 'Der Bildschirm bekommt nur ' + bs.hz + ' Bilder pro Sekunde.'
+      : fl && p.gpu >= 85 ? 'Das Bild ruckelt, die Grafik ist am Limit.'
+      : fl && (p.cpu >= 80 || b.ms >= 15) ? 'Das Bild ruckelt, der Prozessor ist am Limit.'
+      : fl ? 'Das Bild läuft nicht ganz flüssig.'
+      : p.gpu >= 85 || p.cpu >= 80 ? 'Läuft flüssig, aber der Pi ist fast am Limit.'
+      : 'Alles gut, der Pi hat noch Luft.';
+    txt($('lastFazit'), t);
+  }
   function renderSys(m) {
     var busy = m.state === 'busy';
     hid($('tabPi'), false);

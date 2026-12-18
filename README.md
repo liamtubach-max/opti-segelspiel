@@ -154,7 +154,7 @@ Robbe (mit Halstuch in seiner Bootsfarbe, über dem Namen läuft „Robbe … s�
 ## Dateien
 
 - `server.js`: liefert die Seiten aus und reicht die Handy-Eingaben ans Spiel weiter
-- `system.js`, `pi/`: alles für den Raspberry Pi (Einrichtung, Vollbild, Updates, Ausschalten). Auf dem Laptop ohne Wirkung.
+- `system.js`, `auslastung.js`, `pi/`: alles für den Raspberry Pi (Einrichtung, Vollbild, Updates, Auslastung, Ausschalten). Auf dem Laptop ohne Wirkung.
 - `optis.js`: liest den Empfänger der Opti-Fernbedienungen (USB) und meldet die Optis wie Handys an.
   Die Kalibrierung landet in `optis.json` (kann man löschen, dann einfach neu kalibrieren)
 - `firmware/Opti_Fernbedienung/`: Programm für jeden Opti (ESP32-C3 SuperMini)

@@ -9,9 +9,10 @@
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
+const { createAuslastung } = require('./auslastung');
 
 function createSystem(hooks) {
-  // hooks: { send(obj), log(text), version, data }
+  // hooks: { send(obj), trainers(obj) (gibt zurück, ob jemand da ist), log(text), version, data }
   const on = process.env.OPTI_PI === '1';
   const FILE = path.join(hooks.data, 'update-status.json');
   let boot = '';
@@ -76,6 +77,16 @@ function createSystem(hooks) {
   if (on) {
     tick(true);
     setInterval(tick, 1000);
+    const werte = createAuslastung();
+    let dran = false;
+    setInterval(() => {
+      const soll = hooks.trainers(null); // nur messen, wenn ein Trainer-Handy verbunden ist
+      if (soll) {
+        const w = werte();
+        if (dran) hooks.trainers(w); // der erste Wert hat noch keinen Vergleich
+      }
+      dran = soll;
+    }, 2000);
   }
   return { on, command, info: () => (read(), info()) };
 }

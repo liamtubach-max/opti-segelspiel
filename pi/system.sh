@@ -20,6 +20,7 @@ put() { # Datei nur schreiben, wenn sich der Inhalt ändert: put <Datei> <Rechte
 {
   echo "PORT=${PORT:-80}"
   echo "OPTI_PI=1"
+  echo "OPTI_BILD=${BILD:-1080}"
   echo "OPTI_DATA=$DATA"
   echo "OPTI_LOGS=/run/opti-segelspiel"
   if [ "${HOTSPOT:-nein}" = ja ]; then

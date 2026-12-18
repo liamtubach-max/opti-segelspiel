@@ -43,7 +43,7 @@ Kalibrierung vom Laptop gleich mit.
 ausschalten.
 
 Geht `opti.local` auf einem Handy nicht? Dann brauchst du die Adresse als Zahl. Sie steht auf einem anderen Trainer-Handy im
-Reiter **Pi** unter **Bild**, oder nach der Taste **T** auf einer Tastatur am Pi unten im Menü am Beamer.
+Reiter **Pi** unter **Auslastung**, oder nach der Taste **T** auf einer Tastatur am Pi unten im Menü am Beamer.
 
 Öffnet der QR-Code keine Seite, obwohl das Handy im richtigen WLAN ist? Dann trennt der Router die Geräte voneinander
 („Client-Isolation“, oft in Gastnetzen). Abschalten lassen oder den Pi ein eigenes WLAN machen lassen, siehe unten.
@@ -60,6 +60,16 @@ Reiter **Pi** unter **Bild**, oder nach der Taste **T** auf einer Tastatur am Pi
 Der Pi 5 hat für einen Taster zwei Lötpunkte mit der Beschriftung **J2**, am Platinenrand neben dem Stecker für die
 Uhren-Batterie. Nimm einen Taster, der nur beim Drücken verbindet (Schließer), keinen Schalter, der einrastet. Er macht
 dasselbe wie der Knopf auf der Platine. Die Polung ist egal. Setz ihn so, dass Kinder nicht aus Versehen drankommen.
+
+## Läuft das Bild flüssig?
+
+Trainer-Menü, Reiter **Pi**, **Auslastung**. Oben steht in einem Satz, was los ist, darunter die Werte. Gut sind 60 Bilder pro Sekunde.
+
+- An 4K-Fernsehern gibt der Pi oft nur 30 Bilder pro Sekunde aus. Deshalb stellt er beim Start Full HD mit 60 Hz ein, wenn der
+  Bildschirm das kann. Das Spiel zeichnet ohnehin in Full HD.
+- Schneidet der Fernseher danach am Rand etwas ab? Stell am Fernseher das Bildformat auf „Just Scan“, „Vollbild“ oder „1:1“.
+- Soll der Pi den Bildschirm nicht umstellen: Trag in `/etc/opti-segelspiel.conf` die Zeile `BILD="original"` ein. Gib dann ein:
+  `sudo bash /opt/opti-segelspiel/aktuell/pi/system.sh && sudo reboot`
 
 ## Updates
 

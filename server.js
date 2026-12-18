@@ -137,6 +137,10 @@ const system = createSystem({
     for (const t of trainers) send(t, obj);
     toDisplays(obj);
   },
+  trainers: (obj) => {
+    if (obj) for (const t of trainers) send(t, obj);
+    return trainers.size > 0;
+  },
 });
 
 wss.on('connection', (ws, req) => {
