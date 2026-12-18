@@ -103,6 +103,12 @@
   #tabs button { flex: 1 1 0; min-height: 50px; font-size: 14px; background: transparent; color: #9fc3e6; padding: 6px 2px; }
   #tabs button.on { background: #1d4e7e; color: #fff; font-weight: 600; }
   [hidden] { display: none !important; }
+  .block > b > i { font-style: normal; font-weight: 500; color: #9fc3e6; }
+  .block input[type=range] { -webkit-appearance: none; appearance: none; height: 44px; padding: 0; margin: 4px 0 0; border: 0; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: #0a1c30; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -12px; border-radius: 50%; border: 0; background: #2fbf71; }
+  input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: #0a1c30; }
+  input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; border: 0; background: #2fbf71; }
   .lr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 9px 0 0; font-size: 15px; color: #b9d4ee; }
   .lr > span { display: inline; margin: 0; font-size: 15px; color: #b9d4ee; }
   .lr > span + span { color: #7be0a2; text-align: right; }
@@ -221,6 +227,14 @@
     </div>
     <div class="sw" data-a="qr" id="swQr">
       <div class="t"><b>QR-Code</b><span>Zum Mitsegeln am Beamer anzeigen.</span></div><div class="tog"></div>
+    </div>
+    <h2>Ton</h2>
+    <div class="sw" data-a="sound" id="swSound">
+      <div class="t"><b>Ton</b><span>Startsignale, Tonnen und Punkte.</span></div><div class="tog"></div>
+    </div>
+    <div class="block">
+      <b>Lautstärke <i id="volTxt"></i></b>
+      <input type="range" id="vol" min="0" max="100" step="5" aria-label="Lautstärke">
     </div>
     <h2>Nachbesprechen</h2>
     <div class="sw" data-a="hTracks" id="swTracks">
@@ -348,6 +362,7 @@
   var optiHtml = null;
   function hid(e, v) { v = !!v; if (e.hidden !== v) e.hidden = v; }
   function txt(e, v) { v = v == null ? '' : String(v); if (e.textContent !== v) e.textContent = v; }
+  var volT = 0; // wann zuletzt am Regler gezogen: so lange nicht vom Spiel verstellen
   function on(id, v) { $(id).classList.toggle('on', !!v); }
   function seg(id, v) {
     Array.prototype.forEach.call($(id).children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === String(v)); });
@@ -429,7 +444,8 @@
 
     // Ansicht
     seg('segTrim', s.help.trim);
-    on('swCone', s.help.cone); on('swQr', s.qr); on('swTracks', s.help.tracks); on('swLay', s.help.lay);
+    on('swCone', s.help.cone); on('swQr', s.qr);
+    if (s.ton) { on('swSound', !s.ton.aus); if (Date.now() - volT > 1200) { $('vol').value = s.ton.v; txt($('volTxt'), s.ton.aus ? 'aus' : s.ton.v + ' %'); } } on('swTracks', s.help.tracks); on('swLay', s.help.lay);
     on('bReplay', s.replay);
     txt($('bReplay'), s.replay ? 'Wiederholung beenden' : 'Wiederholung der letzten 60 s');
 
@@ -577,6 +593,13 @@
   Array.prototype.forEach.call(document.querySelectorAll('[data-set]'), function (b) {
     b.addEventListener('click', function () { cmd({ a: 'set', id: b.getAttribute('data-set'), m: b.getAttribute('data-v') }); });
   });
+  // Lautstärke: beim Ziehen höchstens 10-mal pro Sekunde schicken, beim Loslassen spielt das Spiel einen Ton
+  var volSent = 0;
+  $('vol').addEventListener('input', function () {
+    volT = Date.now(); txt($('volTxt'), this.value + ' %');
+    if (volT - volSent > 100) { volSent = volT; cmd({ a: 'set', id: 'vol', m: this.value }); }
+  });
+  $('vol').addEventListener('change', function () { volT = Date.now(); cmd({ a: 'set', id: 'volOk', m: this.value }); });
   $('bZero').addEventListener('click', function () { if (confirm('Alle Punkte auf null setzen?')) cmd({ a: 'zero' }); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) connect(); });
   connect();

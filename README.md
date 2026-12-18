@@ -36,7 +36,7 @@ Darunter fünf Reiter:
   Böen und Windfelder sind kräftig dunkel gezeichnet, damit man sie auch am Beamer gut erkennt (Stärke: `GUST_SHADE`
   in `public/game.js`, Böen 0,34, Windfelder 0,38).
   Automatische Böen kommen zufällig alle 16–32 s. Sie ziehen ganz über das Feld.
-- **Ansicht**: Trimm-Hilfe für alle (aus / Farbe / Text), Wind-Kegel, Laylines, QR-Code, Kursspuren, Wiederholung
+- **Ansicht**: Trimm-Hilfe für alle (aus / Farbe / Text), Wind-Kegel, Laylines, QR-Code, Ton und Lautstärke, Kursspuren, Wiederholung
 - **Boote**: jedes Boot zeigen (Spotlight), Trimm-Hilfe pro Kind, herausnehmen, Computer-Boote und ihre Stärke, Punkte auf null
 
 Sobald ein Trainer-Handy verbunden ist, verschwindet der Trainer-Knopf vom Beamer-Bild.
@@ -49,6 +49,7 @@ Sobald ein Trainer-Handy verbunden ist, verschwindet der Trainer-Knopf vom Beame
 | Leertaste | Pause |
 | F | Vollbild |
 | Q | QR-Code ein/aus |
+| M | Ton ein/aus |
 | K | Tastatur-Boot |
 | B | Böe schicken |
 | R | Wiederholung |

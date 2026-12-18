@@ -187,9 +187,16 @@
   var rec = [], recT = 0; // Aufzeichnung für die Wiederholung (letzte 60 s)
 
   // ------------------------------------------------------------------ Ton
-  var audio = null;
+  var audio = null, master = null;
+  // Lautstärke 0-100 aus dem Trainer-Menü (18.12.2026, Wunsch Liam). Bei 60 ist es so laut wie früher. Die Lautstärke merkt sich
+  // der Browser, „Ton aus“ gilt nur bis zum nächsten Start, damit sich später niemand wundert.
+  var ton = { v: 60, aus: false };
+  try { var tv = localStorage.getItem('opti-ton'); if (/^\d{1,3}$/.test(tv || '')) ton.v = clamp(+tv, 0, 100); } catch (e) {}
+  function tonGain() { return ton.aus ? 0 : 2.8 * Math.pow(ton.v / 100, 2); }
+  function setTon() { if (master) try { master.gain.setTargetAtTime(tonGain(), audio.currentTime, 0.01); } catch (e) {} }
+  function setVol(v) { ton.v = clamp(Math.round(v), 0, 100); ton.aus = false; setTon(); try { localStorage.setItem('opti-ton', String(ton.v)); } catch (e) {} }
   function beep(freq, dur, vol, delay) {
-    if (!audio) return;
+    if (!audio || !master || ton.aus) return;
     try {
       if (audio.state === 'suspended') audio.resume();
       var t0 = audio.currentTime + 0.02 + (delay || 0); // Zeiten über die Audio-Uhr, damit es immer gleich klingt
@@ -198,7 +205,7 @@
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.008);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-      o.connect(g); g.connect(audio.destination);
+      o.connect(g); g.connect(master);
       o.start(t0); o.stop(t0 + dur + 0.02);
     } catch (e) {}
   }
@@ -461,7 +468,7 @@
   // ---- Trainer-Handy: Befehle annehmen, Zustand zurückmelden
   var trainerCount = 0;
   var REMOTE_OK = { pause: 1, reset: 1, race: 1, windL: 1, windR: 1, windDown: 1, windUp: 1, gust: 1, autoGust: 1, autoShift: 1,
-    hCone: 1, hHints: 1, hTracks: 1, hLay: 1, calib: 1, calNext: 1, calBack: 1, clearTracks: 1, qr: 1, bot: 1, noBots: 1, teams: 1, penalty: 1, dirty: 1, replay: 1, zero: 1,
+    hCone: 1, hHints: 1, hTracks: 1, hLay: 1, calib: 1, calNext: 1, calBack: 1, clearTracks: 1, qr: 1, sound: 1, bot: 1, noBots: 1, teams: 1, penalty: 1, dirty: 1, replay: 1, zero: 1,
     hunterUp: 1, hunterDown: 1, coinUp: 1, coinDown: 1, encEasy: 1, encInner: 1, tack: 1, course: 1, botLvl: 1, boatClass: 1 };
   function remoteCmd(m) {
     start();
@@ -479,6 +486,8 @@
       else if (m.id === 'tack') { state.easyTack = v === 'leicht'; applyTack(); }
       else if (m.id === 'course' && COURSES[v]) setCourse(v);
       else if (m.id === 'boatClass') setBoatClass(v);
+      else if (m.id === 'vol' && /^\d{1,3}$/.test(v)) setVol(+v);
+      else if (m.id === 'volOk' && /^\d{1,3}$/.test(v)) { setVol(+v); lastDing = 0; ding(); } // Regler losgelassen: zeigen, wie laut es ist
       syncPanel();
     }
     else if (REMOTE_OK[m.a]) act(m.a);
@@ -496,7 +505,7 @@
       t: 'state', to: 'trainers', mode: state.mode, paused: state.paused,
       modes: MODE_ORDER.map(function (k) { return { k: k, n: MODES[k].name, g: MODES[k].g }; }),
       wind: { dir: Math.round(state.wind.dir / D), speed: state.wind.speed }, auto: state.autoGusts, shift: state.autoShift,
-      help: state.help, qr: state.showQr, race: state.race.phase, raceT: Math.round(state.race.t), boats: boats,
+      help: state.help, qr: state.showQr, ton: { v: ton.v, aus: ton.aus ? 1 : 0 }, race: state.race.phase, raceT: Math.round(state.race.t), boats: boats,
       isRace: isRace(), course: COURSES[state.course].n, courseKey: state.course, courses: COURSE_ORDER.map(function (k) { return { k: k, n: COURSES[k].n }; }),
       botLvl: BOT_LV[state.botLevel], botLevel: state.botLevel, modeInfo: MODES[state.mode].info, tack: state.easyTack, teams: state.teams, pen: state.penalties, dirty: state.dirtyAir, hunters: state.hunters, coinN: state.coinN, easy: state.encEasy, inner: state.encInner, replay: !!state.replay,
       optis: state.optis || null, cal: calInfo(), boatClass: state.boatClass, bild: spielStat.info, addr: joinInfo.trainer || '',
@@ -2896,7 +2905,7 @@
     toggle('btnCone', state.help.cone); toggle('btnHints', state.help.trim > 0); toggle('btnTracks', state.help.tracks); toggle('btnLay', state.help.lay);
     $('btnHints').textContent = 'Trimm-Hilfe: ' + TRIM_NAMES[state.help.trim];
     toggle('btnTeams', state.teams); toggle('btnPenalty', state.penalties); toggle('btnDirty', state.dirtyAir); toggle('btnReplay', !!state.replay);
-    toggle('btnQr', state.showQr); toggle('btnCalib', !!state.cal);
+    toggle('btnQr', state.showQr); toggle('btnSound', !ton.aus); $('btnSound').textContent = ton.aus ? 'Ton ist aus (M)' : 'Ton (M)'; toggle('btnCalib', !!state.cal);
     $('btnTack').textContent = 'Wenden und Halsen: ' + (state.easyTack ? 'leicht' : 'echt');
     $('joins').hidden = !state.showQr || !!state.cal;
     $('btnTrainer').hidden = trainerCount > 0 || kiosk; // Trainer-Handy verbunden: Knopf am Beamer ausblenden
@@ -2941,6 +2950,7 @@
     botLvl: function () { state.botLevel = (state.botLevel + 1) % 3; },
     boatClass: function () { setBoatClass(state.boatClass === 'opti' ? 'ilca' : 'opti'); },
     qr: function () { state.showQr = !state.showQr; },
+    sound: function () { ton.aus = !ton.aus; setTon(); if (!ton.aus) { lastDing = 0; ding(); } },
     kb: function () {
       if (state.boats.has('kb')) removeBoat('kb'); else addBoat('kb', 'Tastatur', 'kb');
     },
@@ -2980,7 +2990,7 @@
     if (state.started) return;
     state.started = true;
     $('startOverlay').hidden = true;
-    try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+    try { audio = new (window.AudioContext || window.webkitAudioContext)(); master = audio.createGain(); master.gain.value = tonGain(); master.connect(audio.destination); } catch (e) {}
   }
   window.addEventListener('keydown', function (e) {
     if (e.key.indexOf('Arrow') === 0) { keys[e.key] = true; e.preventDefault(); return; }
@@ -2997,6 +3007,7 @@
     else if (k === 't') act('panel');
     else if (k === 'f') act('full');
     else if (k === 'q') act('qr');
+    else if (k === 'm') act('sound');
     else if (k === 'k') act('kb');
     else if (k === 'b') act('gust');
     else if (k === 'r') act('replay');
