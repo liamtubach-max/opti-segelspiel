@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Einrichten – Opti-Segelspiel</title>
-<meta name="description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend: am Beamer, gesteuert mit Handy oder Opti-Fernbedienung. Für Vereine zum Selbst-Einrichten.">
-<meta property="og:title" content="Opti-Segelspiel – Segeln lernen am Beamer">
+<meta name="description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend: am Beamer oder Fernseher, gesteuert mit Handy oder Opti-Fernbedienung. Für Vereine zum Selbst-Einrichten.">
+<meta property="og:title" content="Opti-Segelspiel – Segeln lernen am großen Bildschirm">
 <meta property="og:description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend. Jedes Kind steuert sein Boot mit Pinne und Schot.">
 <meta property="og:image" content="bilder/regatta.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M15 3v20H6z' fill='%23f5c04a'/%3E%3Cpath d='M17 7l8 16h-8z' fill='%23fff'/%3E%3Cpath d='M4 25h24l-3 4H7z' fill='%232b7fc0'/%3E%3C/svg%3E">
@@ -40,8 +40,8 @@
   <div class="step"><h3>Entpacken und starten</h3>
     <p>Rechtsklick auf die Zip-Datei, <b>Alle extrahieren</b>. Im neuen Ordner <code>start.bat</code> doppelklicken. Der Browser öffnet das Spiel.</p>
     <p>Windows warnt beim ersten Start vielleicht („Der Computer wurde durch Windows geschützt“): <b>Weitere Informationen</b>, dann <b>Trotzdem ausführen</b>. Fragt die Firewall, erlaubt den Zugriff für <b>private Netzwerke</b>. Sonst kommen die Handys nicht durch.</p></div>
-  <div class="step"><h3>Beamer und Handys</h3>
-    <p>Laptop an den Beamer, <kbd>F</kbd> für Vollbild. <kbd>Q</kbd> zeigt den QR-Code. Die Kinder scannen ihn und geben ihren Namen ein.</p></div>
+  <div class="step"><h3>Bild und Handys</h3>
+    <p>Laptop an Beamer oder Fernseher (ein Beamer ist am schönsten, weil das Bild groß ist), <kbd>F</kbd> für Vollbild. <kbd>Q</kbd> zeigt den QR-Code. Die Kinder scannen ihn und geben ihren Namen ein.</p></div>
   <div class="step"><h3>Trainer-Menü</h3>
     <p><kbd>T</kbd> am Laptop öffnet das Trainer-Menü. Am Trainer-Handy geht es auch: die Adresse aus dem Startfenster mit <code>/t</code> am Ende öffnen.</p></div>
 </div>
@@ -52,14 +52,14 @@
 </details>
 
 <h2 id="pi">Fest im Verein: Raspberry Pi 5</h2>
-<p>Der Pi hängt fest am Beamer. Strom an, das Spiel startet von selbst. Bedient wird alles vom Trainer-Handy aus, ohne Tastatur.</p>
+<p>Der Pi hängt fest am Beamer oder Fernseher. Strom an, das Spiel startet von selbst. Bedient wird alles vom Trainer-Handy aus, ohne Tastatur.</p>
 <h3>Das braucht ihr</h3>
 <table>
   <tr><th>Teil</th><th>Hinweis</th></tr>
   <tr><td>Raspberry Pi 5 (2 GB reichen)</td><td>mit Active Cooler. Ein Pi 4 läuft wahrscheinlich auch, ist aber noch nicht getestet.</td></tr>
   <tr><td>offizielles 27-W-Netzteil</td><td>schwächere Netzteile machen Ärger</td></tr>
   <tr><td>microSD-Karte ab 16 GB</td><td></td></tr>
-  <tr><td>Kabel Micro-HDMI auf HDMI</td><td>zum Beamer</td></tr>
+  <tr><td>Kabel Micro-HDMI auf HDMI</td><td>zum Beamer oder Fernseher</td></tr>
   <tr><td>Gehäuse</td><td>am besten mit Ein-/Aus-Knopf</td></tr>
 </table>
 <div class="steps">
@@ -88,7 +88,7 @@
 <h2 id="netz">WLAN</h2>
 <p>Am einfachsten sind Pi und Handys im normalen Vereins-WLAN. Geht das nicht, macht der Pi ein eigenes WLAN auf:</p>
 <ul>
-  <li>Findet der Pi etwa 1 Minute lang kein bekanntes WLAN, startet er sein eigenes: Name <code>Opti-Segelspiel</code>, Passwort <code>optisegeln</code>. Am Beamer steht dann, wie das Trainer-Handy hineinkommt.</li>
+  <li>Findet der Pi etwa 1 Minute lang kein bekanntes WLAN, startet er sein eigenes: Name <code>Opti-Segelspiel</code>, Passwort <code>optisegeln</code>. Am Bild steht dann, wie das Trainer-Handy hineinkommt.</li>
   <li>Öffnet der QR-Code keine Seite, obwohl das Handy im richtigen WLAN ist? Dann trennt der Router die Geräte voneinander (oft in Gast-WLANs). Nehmt dann das eigene WLAN vom Pi.</li>
 </ul>
 

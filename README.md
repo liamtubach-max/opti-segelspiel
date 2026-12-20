@@ -161,7 +161,7 @@ Robbe (mit Halstuch in seiner Bootsfarbe, über dem Namen läuft „Robbe … s�
 - `optis.js`: liest den Empfänger der Opti-Fernbedienungen (USB) und meldet die Optis wie Handys an.
   Die Kalibrierung landet in `optis.json` (kann man löschen, dann einfach neu kalibrieren)
 - `firmware/Opti_Fernbedienung/`: Programm für jeden Opti (ESP32-C3 SuperMini)
-- `firmware/Opti_Empfaenger/`: Programm für den Empfänger am Laptop (ESP8266)
+- `firmware/Opti_Empfaenger/`: Programm für den Empfänger am Laptop oder Pi (ESP8266 oder ESP32)
 - `public/sim.js`: die Segelphysik. Oben im Block `TUNE` stehen alle Stellschrauben
   (Geschwindigkeit, Drehrate, Wendewinkel ...)
 - `public/game.js`, `public/game.html`: das Spiel am Beamer
@@ -189,7 +189,7 @@ Das Handy vibriert kurz bei Punkten und beim Frühstart (nur Android, iPhones k�
 
 ## Opti-Fernbedienungen
 
-Jeder Opti hat einen ESP32-C3 SuperMini. Er funkt per ESP-NOW an einen ESP8266, der per USB am Laptop
+Jeder Opti hat einen ESP32-C3 SuperMini. Er funkt per ESP-NOW an einen ESP8266 oder ESP32, der per USB am Laptop
 steckt. Ein WLAN-Router ist dafür nicht nötig. Handys brauchen weiterhin ein WLAN mit dem Laptop
 (z. B. den Hotspot des Laptops).
 
@@ -223,6 +223,8 @@ nur oben `OPTI_NR` ändern: 1 Tim, 2 Struppi, 3 Jim Knopf, 4 Lukas, 5 Emma, 6 Mo
 **Empfänger** (`firmware/Opti_Empfaenger/Opti_Empfaenger.ino`):
 - Boardverwalter-URL `http://arduino.esp8266.com/stable/package_esp8266com_index.json`, dann „esp8266" installieren
 - Board: „LOLIN(WEMOS) D1 R2 & mini" bzw. „NodeMCU 1.0 (ESP-12E Module)"
+- Oder ein ESP32-Board (esp32-Core von Espressif), am besten mit eigenem USB-Chip (CP2102/CH340), Board „ESP32 Dev Module“.
+  ESP32-C3/S3 mit USB direkt am Chip gehen auch, werden aber nur gesucht, wenn kein Empfänger mit USB-Chip steckt.
 - Zum Prüfen: Seriellen Monitor auf 460800 Baud. Danach schließen, sonst kommt das Spiel nicht an den USB-Port.
 
 In beiden Programmen steht oben `KANAL` (Funkkanal, Standard 1). Er muss überall gleich sein.

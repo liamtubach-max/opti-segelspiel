@@ -8,7 +8,7 @@ von GitHub, installiert wird auf Knopfdruck im Trainer-Menü.
 - Raspberry Pi 5 mit Active Cooler und dem 27-W-Netzteil
 - microSD-Karte, mindestens 16 GB
 - Kabel Micro-HDMI auf HDMI
-- den Empfänger (ESP8266) mit mindestens 1 m USB-Kabel
+- den Empfänger (ESP8266 oder ESP32) mit mindestens 1 m USB-Kabel
 - Name und Passwort vom Vereins-WLAN (oder ein Netzwerkkabel zum Vereinsnetz, das ist noch stabiler)
 
 ## Einrichten (einmal, etwa 20 Minuten)

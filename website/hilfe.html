@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hilfe – Opti-Segelspiel</title>
-<meta name="description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend: am Beamer, gesteuert mit Handy oder Opti-Fernbedienung. Für Vereine zum Selbst-Einrichten.">
-<meta property="og:title" content="Opti-Segelspiel – Segeln lernen am Beamer">
+<meta name="description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend: am Beamer oder Fernseher, gesteuert mit Handy oder Opti-Fernbedienung. Für Vereine zum Selbst-Einrichten.">
+<meta property="og:title" content="Opti-Segelspiel – Segeln lernen am großen Bildschirm">
 <meta property="og:description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend. Jedes Kind steuert sein Boot mit Pinne und Schot.">
 <meta property="og:image" content="bilder/regatta.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M15 3v20H6z' fill='%23f5c04a'/%3E%3Cpath d='M17 7l8 16h-8z' fill='%23fff'/%3E%3Cpath d='M4 25h24l-3 4H7z' fill='%232b7fc0'/%3E%3C/svg%3E">
@@ -55,7 +55,7 @@
   <p>Am Fernseher oder Beamer das Bildformat auf „Just Scan“, „Vollbild“ oder „1:1“ stellen.</p>
 </details>
 <details><summary>Kein Ton</summary>
-  <p>Der Pi 5 gibt Ton nur über HDMI aus. Hat der Beamer keinen Lautsprecher, braucht ihr Lautsprecher am Beamer oder einen HDMI-Audio-Adapter. Lautstärke: Trainer-Menü, Reiter <b>Ansicht</b>, <b>Ton</b>.</p>
+  <p>Der Pi 5 gibt Ton nur über HDMI aus. Hat der Beamer keinen Lautsprecher, braucht ihr Lautsprecher am Beamer oder einen HDMI-Audio-Adapter. Am Laptop kommt der Ton aus dem Laptop. Lautstärke: Trainer-Menü, Reiter <b>Ansicht</b>, <b>Ton</b>.</p>
 </details>
 
 <h2 id="fernbedienung">Fernbedienung</h2>
@@ -63,6 +63,7 @@
   <ul>
     <li>Anderes USB-Kabel probieren. Manche Kabel können nur laden.</li>
     <li>Am Windows-Laptop braucht der Empfänger je nach Board einen Treiber: CH340 oder CP210x.</li>
+    <li>Ein ESP32-C3 oder ESP32-S3 mit USB direkt am Chip wird nur gesucht, wenn kein anderer Empfänger steckt. Steckt dann noch eine Fernbedienung am selben Rechner, zieht sie kurz ab.</li>
     <li>Den Seriellen Monitor der Arduino IDE schließen, sonst ist der Port belegt.</li>
   </ul>
 </details>
