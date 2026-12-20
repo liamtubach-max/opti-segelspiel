@@ -35,7 +35,7 @@
     rudderMax: 80 / 45, // Pinne der Fernbedienung bis 80° (1 = 45°)
     overBrake: 0.8, // pro Sekunde: zusätzliches Bremsen bei 80° Pinne (ab 45° quadratisch ansteigend)
     overTurn: 1.7, // Drehwirkung bei 80° im Verhältnis zu 45°: mit viel Fahrt dreht ganz eingeschlagen schnell,
-    //               die Fahrt geht aber schnell verloren und damit auch das Drehen (Wunsch Liam 18.11.)
+    //               die Fahrt geht aber schnell verloren und damit auch das Drehen (Wunsch Trainer 18.11.)
     fallOff: 0.13, // rad/s: Hilfe für Anfänger, im Wind stehend fällt der Bug langsam ab
     // Wricken: Pinne kräftig hin und her schlagen. Drehwirkung = scull · ω·|ω| (ω = Tempo der Pinne in rad/s), also
     // schnell rüber und langsam zurück dreht das Boot; gleich schnell hin und her hebt sich auf. Wirkt nur langsam
@@ -59,7 +59,7 @@
     gustEase: 8, // Grad: in der Böe muss die Schot so viel weiter auf
   };
 
-  // Bootsklassen (17.12.2026, Wunsch Liam: der Trainer kann von Optis auf ILCAs umstellen).
+  // Bootsklassen (17.12.2026, Wunsch Trainer: der Trainer kann von Optis auf ILCAs umstellen).
   //   polar: [Winkel zum Wind in Grad, Anteil der Höchstfahrt]
   //   V0: Höchstfahrt bei 10 kn; turn: Drehrate; accel/decel: Trägheit in s
   // Der ILCA ist rund ein Viertel schneller, läuft etwas höher am Wind, dreht in größerem Bogen und gleitet länger.

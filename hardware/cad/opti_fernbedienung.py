@@ -41,7 +41,7 @@ HB  = 30.5 * S / (125.0 / 105.0)                   # halbe größte Breite an De
 U_ST = [0.0, .1, .2, .35, .5, .65, .8, .9, 1.0]    # Stationen (Anteil der Länge)
 HS_ST = [.58, .80, .92, .99, 1.0, .99, .95, .91, .86]   # Deckslinie (Anteil von HB)
 HC_ST = [.36, .53, .65, .74, .77, .77, .74, .71, .68]   # Kimm/Boden (Anteil von HB)
-ROCK_BOW, ROCK_BOW_X = 0.0, 30.0                   # Sprung am Bug: Höhe, Länge (17.11.: Liam will unten flach)
+ROCK_BOW, ROCK_BOW_X = 0.0, 30.0                   # Sprung am Bug: Höhe, Länge (17.11.: Trainer will unten flach)
 ROCK_ST, ROCK_ST_X = 0.0, 15.0                     # Sprung am Heck
 XB_BOW, XB_ST = 7.5, L - 2.5                       # Unterkante der geneigten Spiegel
 
@@ -260,7 +260,7 @@ for xs in (ELKO_X0 + 4.0, ELKO_X0 + ELKO_L - 4.0):
                       .cut(cq.Workplane("YZ", origin=(xs - 1, ELKO_Y, T_FLOOR + 0.3 + ELKO_D / 2)).circle(ELKO_D / 2 - 0.15).extrude(2)))
 deck = deck.cut(cq.Workplane("XY", origin=(POT_X, 0, H_HULL - BOSS_H - 1)).circle(BUSH_D / 2 + 0.2).extrude(10))
 deck = deck.cut(cq.Workplane("XY", origin=(POT_X - 6.0, 0, H_HULL - BOSS_H - 0.1)).rect(1.4, 2.4).extrude(1.2))   # Ausrichtnase zeigt nach vorn (2 mm breit)
-deck = deck.cut(cq.Workplane("XY", origin=(SP_X, 0, H_HULL - 1)).slot2D(SP_TRAVEL + 5.5, 2.4, 0).extrude(5))   # Schlitz wie bis v10.1 (passt, Liam 18.11.)
+deck = deck.cut(cq.Workplane("XY", origin=(SP_X, 0, H_HULL - 1)).slot2D(SP_TRAVEL + 5.5, 2.4, 0).extrude(5))   # Schlitz wie bis v10.1 (passt, Trainer 18.11.)
 for dx in (-SP_HOLE / 2, SP_HOLE / 2):
     deck = deck.cut(cq.Workplane("XY", origin=(SP_X + dx, 0, H_HULL - 1)).circle(1.15).extrude(5))         # M2 x 4 Senkkopf
     deck = deck.cut(cq.Workplane().add(cq.Solid.makeCone(1.15, 2.05, 0.9, cq.Vector(SP_X + dx, 0, Z_DECK_TOP - 0.9 + 0.001))))
@@ -270,7 +270,7 @@ for (x, y) in SCREWS:   # Säulen mit Einschmelzmutter von unten
     deck = deck.cut(cq.Workplane("XY", origin=(x, y, Z_SPLIT - 0.1)).circle(INS_D / 2).extrude(INS_DEPTH + 0.1))
     deck = deck.cut(cq.Workplane().add(cq.Solid.makeCone(INS_D / 2 + 0.6, INS_D / 2, 0.6, cq.Vector(x, y, Z_SPLIT - 0.01))))
 
-# Anschläge für die Pinne in den hinteren Ecken (Drehpoti dreht 300°, Pinne soll vorher anschlagen; Wunsch Liam 18.11.)
+# Anschläge für die Pinne in den hinteren Ecken (Drehpoti dreht 300°, Pinne soll vorher anschlagen; Wunsch Trainer 18.11.)
 STOP_D, STOP_H = 6.0, 5.0
 STOP_X = L - 5.5
 STOP_Y = halfbeam_top(STOP_X) - 5.0
@@ -279,7 +279,7 @@ PEG_D, PEG_L, PEG_FIT = 3.0, 2.3, 0.1
 for _s in (1, -1):
     deck = deck.cut(cq.Workplane("XY", origin=(STOP_X, _s * STOP_Y, H_HULL - 3)).circle(PEG_D / 2).extrude(T_DECK + 4))   # ab H_HULL-1 schlug der Schnitt auf Steuerbord still fehl
 stop_pin = (cq.Workplane("XY", origin=(STOP_X, STOP_Y, Z_DECK_TOP)).circle(STOP_D / 2).extrude(STOP_H)
-            .faces(">Z").edges().chamfer(1.0)          # 1-mm-Fase statt Rundung (druckt ohne Stützen, Liam 19.11.)
+            .faces(">Z").edges().chamfer(1.0)          # 1-mm-Fase statt Rundung (druckt ohne Stützen, Trainer 19.11.)
             .union(cq.Workplane("XY", origin=(STOP_X, STOP_Y, Z_DECK_TOP - PEG_L)).circle(PEG_D / 2 + PEG_FIT / 2).extrude(PEG_L + 0.1)
                    .faces("<Z").chamfer(0.3)))
 
@@ -301,7 +301,7 @@ def deck_for(name):
 # ---------------- Pinne ----------------
 HUB_D = 17.0
 _shaft_top = Z_DECK_TOP + SHAFT_TOP
-HUB_H = _shaft_top + 0.4 + 1.6 - (Z_DECK_TOP + 0.5)   # Nabe so hoch, dass die ganze Welle drin steckt (Wunsch Liam 18.11.)
+HUB_H = _shaft_top + 0.4 + 1.6 - (Z_DECK_TOP + 0.5)   # Nabe so hoch, dass die ganze Welle drin steckt (Wunsch Trainer 18.11.)
 z0 = Z_DECK_TOP + 0.5               # Unterkante Nabe (über dem Poti)
 z_arm = Z_DECK_TOP + 2.0            # Unterkante Arm und Griff (19.11.: vorher 0,5, Pinne schliff übers Deck)
 # Grundplatte (Nabe + Arm + Griff in Armdicke) mit Kehlen, darauf Nabe und Griff hochgezogen
@@ -342,7 +342,7 @@ tiller = tiller.cut(_bore)
 NOSE_TOP_L, NOSE_TOP_D = 4.0, 5.0          # Länge und Höhe des oberen Teils
 NOSE_W_MID, NOSE_L_MID, NOSE_W_END = 1.7, 2.0, 1.2
 # Spiel (gesamt) am oberen Teil der Nase: v12 0,10 / 0,08 zu eng; Probe 1 (0,25 / 0,20) passte, „fast noch etwas
-# fester" (Liam 19.11. abends) -> 0,22 / 0,17. Probe-Knöpfe 1-3: 0,14 / 0,17 / 0,20 in der Breite (Mulden = Nr.).
+# fester" (Trainer 19.11. abends) -> 0,22 / 0,17. Probe-Knöpfe 1-3: 0,14 / 0,17 / 0,20 in der Breite (Mulden = Nr.).
 KNOB_FIT_L, KNOB_FIT_W = 0.22, 0.17
 KNOB_TEST_W = [0.14, 0.17, 0.20]           # Länge jeweils +0,05 mehr Spiel als Breite
 KNOB_DECK_GAP = 0.6                         # Knopf jetzt dicht überm Deck (weniger Hebel; vorher 2,3 mm)

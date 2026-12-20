@@ -47,12 +47,12 @@
     C.legs.forEach(function (g) { (g.gate ? [g.a, g.b] : [g]).forEach(function (m) { if (l.indexOf(m) < 0) l.push(m); }); });
     return l;
   }
-  // Bootsgröße: 19.11.2026 um 20 % verkleinert (Wunsch Liam: mehr Platz, „Map 25 % größer"). Alles, was von der
+  // Bootsgröße: 19.11.2026 um 20 % verkleinert (Wunsch Trainer: mehr Platz, „Map 25 % größer"). Alles, was von der
   // Größe der Boote abhängt (Berühren, Einsammeln, Abstände, Windschatten, Zone), wird mit BS mitgerechnet.
   // Tempo und Drehkreise bleiben gleich, damit Übungen und Regatten gleich lange dauern.
   var BS = 0.8;
   var BOAT_SIZE = 1.2 * BS; // Zeichen-Maßstab des Rumpfs (Opti 46 Einheiten lang, ILCA 64)
-  // Bootsklassen (17.12.2026, Wunsch Liam: Trainer kann auf ILCAs umstellen). Das Fahrverhalten steht in sim.js (CLASSES).
+  // Bootsklassen (17.12.2026, Wunsch Trainer: Trainer kann auf ILCAs umstellen). Das Fahrverhalten steht in sim.js (CLASSES).
   // Hier die Maße: len = Rumpflänge, stern = Heck, till = Pinne, mast/sail = Mast und Baumlänge (Zeichen-Einheiten);
   // r/hl = Hitbox: halbe Breite und halbe Länge der Mittellinie (Welt-Einheiten); cd = Abstände Boot zu Boot
   var HULLS = {
@@ -105,7 +105,7 @@
   delete MODES.pirat;
   // Hafen: Mole mit Einfahrt und zwei Stege (Rechtecke x, y, Breite, Höhe)
   var OBST = [{ x: 890, y: 0, w: 22, h: 380 }, { x: 890, y: 540, w: 22, h: 360 }, { x: 1150, y: 250, w: 450, h: 20 }, { x: 1150, y: 640, w: 450, h: 20 }];
-  // Computer-Boote fahren außen um A, B und C herum (20.12.2026, Wunsch Liam: auch im Hafen um die Tonnen)
+  // Computer-Boote fahren außen um A, B und C herum (20.12.2026, Wunsch Trainer: auch im Hafen um die Tonnen)
   var HWP = [{ x: 700, y: 460 }, { x: 1030, y: 460 }, { x: 1030, y: 150, lane: [950, 1110] }, { x: 1250, y: 200 }, { x: 1460, y: 195 }, { x: 1460, y: 85 }, { x: 1250, y: 85 }, { x: 1040, y: 160 },
     { x: 1030, y: 780 }, { x: 1250, y: 720 }, { x: 1460, y: 720 }, { x: 1460, y: 840 }, { x: 1250, y: 840 }, { x: 1030, y: 790 }, { x: 1030, y: 470, lane: [950, 1110] }, { x: 700, y: 460 },
     { x: 420, y: 530 }, { x: 210, y: 530 }, { x: 210, y: 390 }, { x: 420, y: 390 }];
@@ -133,7 +133,7 @@
     sc(LINES.regatta, RACE_DX); sc(LINE, RACE_DX);
     MODES.regatta.marks.forEach(function (m) { sc(m, RACE_DX); m.ox = 0; m.oy = -1; });
     Object.keys(MODES).forEach(function (k) { MODES[k].marks.forEach(function (m) { sc(m, 0); }); });
-    // Einfache Übungen (17.12.2026, Wunsch Liam: man muss um die Tonnen): außen = weg von der anderen Tonne
+    // Einfache Übungen (17.12.2026, Wunsch Trainer: man muss um die Tonnen): außen = weg von der anderen Tonne
     ['halbwind', 'kreuzen'].forEach(function (k) {
       var l = MODES[k].marks;
       l.forEach(function (m, i) {
@@ -179,7 +179,7 @@
     race: { phase: 'idle', t: 0, lastBeep: 99, results: [] },
     enc: { phase: 'idle', t: 1 },
     flashes: [], notes: [],
-    showQr: false, // 18.12.2026 (Liam): von Anfang an aus, der Trainer schaltet ihn bei Bedarf im Menü ein
+    showQr: false, // 18.12.2026 (Trainer): von Anfang an aus, der Trainer schaltet ihn bei Bedarf im Menü ein
     spot: null,
     replay: null,
   };
@@ -192,7 +192,7 @@
 
   // ------------------------------------------------------------------ Ton
   var audio = null, master = null;
-  // Lautstärke 0-100 aus dem Trainer-Menü (18.12.2026, Wunsch Liam). Bei 60 ist es so laut wie früher. Die Lautstärke merkt sich
+  // Lautstärke 0-100 aus dem Trainer-Menü (18.12.2026, Wunsch Trainer). Bei 60 ist es so laut wie früher. Die Lautstärke merkt sich
   // der Browser, „Ton aus“ gilt nur bis zum nächsten Start, damit sich später niemand wundert.
   var ton = { v: 60, aus: false };
   try { var tv = localStorage.getItem('opti-ton'); if (/^\d{1,3}$/.test(tv || '')) ton.v = clamp(+tv, 0, 100); } catch (e) {}
@@ -251,9 +251,9 @@
     return l;
   }
 
-  // Wenden (20.11.2026, Wunsch Liam: das alte „leicht" war schon schwer genug):
+  // Wenden (20.11.2026, Wunsch Trainer: das alte „leicht" war schon schwer genug):
   //  'echt'   = die Wende braucht Schwung, ohne Fahrt wirkt das Ruder nicht, rückwärts andersherum; Halse nur mit
-  //             Zug an der Schot. Seit 27.11.2026 (Liam: „die echte Wende muss einfacher werden … die Rückwärts-Physik
+  //             Zug an der Schot. Seit 27.11.2026 (Trainer: „die echte Wende muss einfacher werden … die Rückwärts-Physik
   //             soll trotzdem funktionieren, man soll nur nicht mehr so viel Speed brauchen"): im Wind wirkt das
   //             Ruder schon bei wenig Fahrt kräftiger (slowRudder 0,6) und das Boot gleitet länger (ironsGlide 1,5).
   //             Vorher blieb man schon mit 60 % Fahrt hängen, jetzt erst unter ca. 25 %.
@@ -293,7 +293,7 @@
     totalsKey = 'opti-punkte-' + day; loadTotals();
     state.boats.forEach(function (b) { b.total = savedTotals[b.id] || 0; });
   }
-  // 27.11.2026 (Liam: Punkte gingen verloren, wenn eine Fernbedienung kurz ausgesteckt war): die gemerkten Punkte
+  // 27.11.2026 (Trainer: Punkte gingen verloren, wenn eine Fernbedienung kurz ausgesteckt war): die gemerkten Punkte
   // werden ergänzt statt überschrieben, damit auch Boote ihre Punkte behalten, die gerade nicht da sind
   function saveTotals() {
     state.boats.forEach(function (b) { if (b.kind === 'phone') savedTotals[b.id] = b.total; });
@@ -568,11 +568,11 @@
   $('join').addEventListener('click', function () { joinInfo.idx++; drawQr(); });
 
   // ------------------------------------------------------------------ Wind, Böen
-  // Böen (28.11.2026, Liam: „deutlich sanfteres Dunkel und Übergänge, die Böen könnten auch andere Formen haben“):
+  // Böen (28.11.2026, Trainer: „deutlich sanfteres Dunkel und Übergänge, die Böen könnten auch andere Formen haben“):
   // Eine Bö besteht jetzt aus mehreren weichen Flecken (Ellipsen im Windsystem: a = in Windrichtung, c = quer).
   // Formen: unregelmäßig rund, langer Streifen in Windrichtung, Katzenpfoten (viele kleine Flecken), breite Front.
   // Sie wird in 3 s stärker und verblasst in den letzten 8 s. Stärke zum Rand weich (Smoothstep).
-  // 28.11. mittags (Liam: „noch größer und noch seltener, vor allem in Windrichtung länger; es darf auch mal ein
+  // 28.11. mittags (Trainer: „noch größer und noch seltener, vor allem in Windrichtung länger; es darf auch mal ein
   // Großteil einer Seite des Regattafelds bevorteilt sein – in Maßen und zufällig“): Flecken in Windrichtung
   // 1,1–1,6-mal so lang wie breit, und in jeder fünften Bö ein großes Windfeld auf einer Seite des Felds
   // (schwächer: 20–30 % mehr Wind statt bis 40 %).
@@ -609,7 +609,7 @@
       turn: gustTurn(),
     });
   }
-  // Dreher in der Bö (20.12.2026, Wunsch Liam: „Winddreher und Böen, die man auf dem Wasser kommen sieht“): Mit
+  // Dreher in der Bö (20.12.2026, Wunsch Trainer: „Winddreher und Böen, die man auf dem Wasser kommen sieht“): Mit
   // „Winddreher automatisch“ bringt etwa jede dritte bis zweite Bö auch etwas Drehung mit (4–9°), wie auf dem Wasser. Wer in so eine Bö
   // fährt, wird angeluvt oder muss abfallen. Die Wellenstriche in der Bö zeigen die neue Richtung.
   function gustTurn() { return state.autoShift && Math.random() < 0.4 ? (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 5) * D : 0; }
@@ -661,7 +661,7 @@
   // ganz durch, gilt der Dreher überall (dann drehen auch Laylines und Windanzeige mit).
   var FRONT = { v: 55, band: 160 };
   function frontHalf(F) { var a = F ? F.ang : state.wind.dir; return 0.5 * (Math.abs(W.w * Math.sin(a)) + Math.abs(W.h * Math.cos(a))); } // halbe Feldlänge in Windrichtung
-  // Die Kante ist nicht gerade (20.12.2026, Liam: „etwas zu gerade“): vier Wellen mit zufälliger Lage, ein bis zwei
+  // Die Kante ist nicht gerade (20.12.2026, Trainer: „etwas zu gerade“): vier Wellen mit zufälliger Lage, ein bis zwei
   // einzelne Zungen oder Buchten und eine leichte Schräge. So kommt der Dreher an einer Stelle früher (Zunge) und an einer anderen später (Bucht).
   function frontOff(F, c) {
     var o = F.tilt * c;
@@ -891,7 +891,7 @@
     }
     return l;
   }
-  // Hitbox (17.12.2026, Wunsch Liam: „generell die Tonnen eine Hitbox haben und man nicht einfach drüber fahren
+  // Hitbox (17.12.2026, Wunsch Trainer: „generell die Tonnen eine Hitbox haben und man nicht einfach drüber fahren
   // kann"): Alle gezeichneten Tonnen sind fest. Das Boot zählt dabei als längliche Form (Mittellinie vom Bug zum Heck mit
   // halber Breite HULL.r), die Tonne als Kreis (MARK_R). Beim Anstoßen bremst das Boot, je nachdem, wie gerade es
   // dagegenfährt, und der Bug rutscht zur Seite weg, damit niemand an der Tonne hängen bleibt.
@@ -1045,7 +1045,7 @@
       // Innenraum an der Luvtonne: beide am Wind auf demselben Bug, die Tonne liegt in Lee (bei Steuerbordbug an Backbord).
       // Das innere (Lee-)Boot bekommt Raum, das äußere (Luv-)Boot muss Raum geben – hier sagen KVR und Regel 18 dasselbe.
       // Danach wird nur abgefallen: keine Wende und keine Halse an der Tonne (die Schot trimmt hier ja von selbst).
-      // 27.11.2026 (Liam: „man muss zu sehr um die Tonne kneifen“): vorher 50° zum Wind und das innere Boot nur
+      // 27.11.2026 (Trainer: „man muss zu sehr um die Tonne kneifen“): vorher 50° zum Wind und das innere Boot nur
       // 45 × BS (36) neben der Linie durch die Tonne. Die Abdrift nach Lee schob es schon bei genau 50° auf die Tonne,
       // man musste also höher fahren. Jetzt 55° und 105 × BS (84) daneben: von hoch am Wind bis etwa 58° zum Wind kommt
       // man frei an der Tonne vorbei.
@@ -1155,7 +1155,7 @@
   // Abstimmen mit der Pinne (Opti-Fernbedienungen): Pinne gut 1/2 nach links und kurz halten = linkes Boot
   // im Kasten unten (E.a), nach rechts = rechtes Boot (E.b). Bis zum Ende darf man umentscheiden.
   var VOTE_HOLD = 0.6;
-  // 27.11.2026 (Liam: mit der Fernbedienung wurde getippt, obwohl man fahren musste): Fahrer werden hier
+  // 27.11.2026 (Trainer: mit der Fernbedienung wurde getippt, obwohl man fahren musste): Fahrer werden hier
   // ausdrücklich übersprungen, und zu Beginn jeder Begegnung zählt eine Pinne erst, wenn sie einmal in der Mitte
   // war (vSide 9) – sonst würde ein Kind, das gerade noch gesteuert hat, sofort ungewollt tippen.
   function remoteVotes(dt) {
@@ -1196,7 +1196,7 @@
       if (d < 42 * CD) { E.contact = true; flash((A.x + B.x) / 2, (A.y + B.y) / 2, '#ff5252'); }
       if (E.sc === 5) {
         var Mk = E.mark, dI = dist(S, Mk);
-        // 27.11.2026 (Liam: „manchmal kommt die Überlappung nicht zustande“): bis eines der Boote die Zone erreicht,
+        // 27.11.2026 (Trainer: „manchmal kommt die Überlappung nicht zustande“): bis eines der Boote die Zone erreicht,
         // gleicht das Spiel die Fahrt an (höchstens ±45 %), damit beide überlappend an der Zone ankommen.
         // Das äußere Boot soll dabei etwa 15 × BS hinter dem inneren liegen (wie beim Aufstellen).
         if (!E.zoned) {
@@ -1244,7 +1244,7 @@
     players().forEach(function (c) { if (!coverActive(c)) c.coveredBy = null; });
   }
   // ---------------------------------------------------------------- Abwinde (Option)
-  // 28.11.2026, Liam: „Abwinde noch besser und realistischer formen“. Statt eines starren Keils genau nach Lee:
+  // 28.11.2026, Trainer: „Abwinde noch besser und realistischer formen“. Statt eines starren Keils genau nach Lee:
   //  - Der Windschatten geht vom Segel aus (etwas in Lee neben dem Rumpf) und folgt dem scheinbaren Wind, also dem
   //    Wind, den das fahrende Boot spürt. Am Wind zeigt er deshalb schräg nach achtern-Lee, vor dem Wind nach vorn
   //    (wer vor dem Wind hinter einem fährt, deckt den Vorderen ab).
@@ -1253,7 +1253,7 @@
   //  - Rückwind (Lee-Position): Wer am Wind dicht in Luv neben oder knapp hinter einem anderen Boot fährt, bekommt
   //    dessen abgelenkten Wind ab (bis 15 % weniger).
   //  - Mehrere Abwinde zählen zusammen, höchstens 50 % weniger Wind.
-  // 28.11. mittags (Liam: „geht zu weit nach vorne zum Bug, soll spitzer zulaufen bzw. weiter nach hinten rücken,
+  // 28.11. mittags (Trainer: „geht zu weit nach vorne zum Bug, soll spitzer zulaufen bzw. weiter nach hinten rücken,
   // damit man eine klassische sichere Leestellung halten kann“): Fahne beginnt am Achterliek (0,15 BL hinter der
   // Bootsmitte, 0,25 BL in Lee), dort nur 0,3 BL breit (vorher 0,6 BL ab Segelmitte), dann 14° je Seite breiter.
   var AIR = { len: 7, spread: 14 * D, w0: 0.3, aft: 0.15, max: 0.35, peak: 1.0, back: 0.15, appK: 0.35, cap: 0.5 };
@@ -1300,7 +1300,7 @@
   }
   // wer Wind nimmt und bekommt: keine geparkten, getrennten oder schon im Ziel angekommenen Boote
   function coverActive(b) { return !b.parked && b.connected !== false && !b.pirate && !(isRace() && b.finish != null); }
-  // Abwinde (28.11.2026, Wunsch Liam: „die Option von richtigen Abwinden fände ich gut“): Schalter im Trainer (Regeln).
+  // Abwinde (28.11.2026, Wunsch Trainer: „die Option von richtigen Abwinden fände ich gut“): Schalter im Trainer (Regeln).
   // Dann gelten Abwinde in allen Übungen außer Ausweichen (siehe updateDirtyAir). Die Ballonjagd behält ihre eigene
   // Regel (Keil nach Lee, immer 25 % weniger).
   function dirtyOn() { return state.dirtyAir && state.mode !== 'ausweichen' && state.mode !== 'ballon'; }
@@ -1420,7 +1420,7 @@
     }
     b.prevY = b.y; b.prevX = b.x;
   }
-  // Strafkringel (28.11.2026, Liam: „ein Kringel ist erst eine Wende oder Halse, direkt gefolgt von dem anderen“;
+  // Strafkringel (28.11.2026, Trainer: „ein Kringel ist erst eine Wende oder Halse, direkt gefolgt von dem anderen“;
   // vorher zählte eine Drehung um 360°, das ging bei Schlangenlinien und Hin-und-her-Drehen nicht immer richtig):
   // fertig, wenn das Boot durch den Wind (Wende) und durch die Windrichtung von hinten (Halse) gedreht hat, in derselben
   // Drehrichtung und höchstens PEN_GAP Sekunden nacheinander. Dreht es zurück oder dauert es zu lange, zählt nur
@@ -1448,7 +1448,7 @@
     var f = b.pen && b.pen.first;
     return f === 'wende' ? 'Kringel: jetzt die Halse' : f === 'halse' ? 'Kringel: jetzt die Wende' : 'Kringel: Wende und Halse';
   }
-  // 27.11.2026 (Liam: „wenn man mit Strafkringel durchs Ziel fährt, kriegt man Punkte – man muss vorher kringeln“):
+  // 27.11.2026 (Trainer: „wenn man mit Strafkringel durchs Ziel fährt, kriegt man Punkte – man muss vorher kringeln“):
   // mit offenem Strafkringel zählt der Zieldurchgang nicht. Erst kringeln, dann noch einmal durchs Ziel (WR 44.2).
   function penaltyFirst(b) {
     if (!b.penalty) return true;
@@ -1483,7 +1483,7 @@
   }
   // Leetor: zwischen den beiden Tonnen von oben durchfahren, dann um eine der beiden herum wieder nach oben
   // (die linke Tonne an Steuerbord, die rechte an Backbord lassen). Zurück durchs Tor nach oben zählt nicht.
-  // 28.11.2026 (Liam: „der Kurs mit dem Leetor hat manchmal das Leetor nicht gezählt“): Vorher wurde „durchs Tor“
+  // 28.11.2026 (Trainer: „der Kurs mit dem Leetor hat manchmal das Leetor nicht gezählt“): Vorher wurde „durchs Tor“
   // wieder gelöscht, sobald das Boot zwischen den Tonnen nach oben über die Torlinie kam – z. B. bei einem Strafkringel
   // im Tor oder einer Wende direkt hinter dem Tor. Jetzt bleibt „durchs Tor“ stehen. Gezählt wird, wenn das Boot danach
   // unterhalb der Torlinie außen an einer Tonne vorbei ist (gOut) und dann außerhalb des Tors wieder nach oben über
@@ -1540,7 +1540,7 @@
     else if (b.wp === 2 && dist(b, pre) < 50) b.wp = 0;
     return b.wp === 1 ? post : b.wp === 2 ? pre : pin;
   }
-  // Winddreher (27.11.2026, Wunsch Liam: vorher pendelte es alle 20-50 s doll hin und her, bis ±17°):
+  // Winddreher (27.11.2026, Wunsch Trainer: vorher pendelte es alle 20-50 s doll hin und her, bis ±17°):
   // jetzt langsam und zufällig. Meist wandert der Wind nur um etwa ±5° (Zufallsweg, der zur Mitte zurückzieht),
   // ab und zu kommt ein größerer Dreher (8-15° zu einer Seite), der 30-70 s bleibt. Höchstens 15°, und er dreht
   // höchstens 0,5°/s.
@@ -1797,7 +1797,7 @@
       }
     }
     for (var i = critters.length - 1; i >= 0; i--) { critters[i].t += dt; if (critters[i].t > critters[i].life) critters.splice(i, 1); }
-    // Easter Egg (27.11.2026, Idee Liam): wer die Robbe überfährt, fährt eine Minute lang selbst als Robbe.
+    // Easter Egg (27.11.2026, Idee Trainer): wer die Robbe überfährt, fährt eine Minute lang selbst als Robbe.
     // Nur zum Spaß: an der Physik ändert sich nichts.
     critters.forEach(function (c) {
       if (c.k !== 'seal' || c.hit) return;
@@ -1826,7 +1826,7 @@
       still('abwind' + BL, 0, 0, L / 2 + 2, false, function () {
         [[1, 0.06], [0.55, 0.07]].forEach(function (q) {
           var w0 = AIR.w0 * BL * q[0], w1 = (AIR.w0 * BL + L * Math.tan(AIR.spread)) * q[0];
-          // hell wie glattes Wasser im Windloch (28.11.2026, Liam: Böen sind dunkel, Abwinde sollen sich davon abheben)
+          // hell wie glattes Wasser im Windloch (28.11.2026, Trainer: Böen sind dunkel, Abwinde sollen sich davon abheben)
           var g = ctx.createLinearGradient(-L / 2, 0, L / 2, 0);
           g.addColorStop(0, 'rgba(215,236,255,0)'); g.addColorStop(0.1, 'rgba(215,236,255,' + q[1] + ')');
           g.addColorStop(0.45, 'rgba(215,236,255,' + (q[1] * 0.6) + ')'); g.addColorStop(1, 'rgba(215,236,255,0)');
@@ -1937,7 +1937,7 @@
     view.cw = window.innerWidth; view.ch = window.innerHeight;
     if (kiosk) view.dpr = Math.min(view.dpr, 1920 / view.cw) * grob.f[grob.i]; // 4K-Beamer: der Pi zeichnet trotzdem nur in Full HD
     canvas.width = Math.round(view.cw * view.dpr); canvas.height = Math.round(view.ch * view.dpr);
-    // Windpfeil, Schriften, Listen und QR-Code haben feste Größen, gedacht für Full HD. Größere Bildschirme (18.12.2026, Liams
+    // Windpfeil, Schriften, Listen und QR-Code haben feste Größen, gedacht für Full HD. Größere Bildschirme (18.12.2026, Trainer-
     // 4K-Fernseher): mitwachsen, sonst sind sie dort halb so groß. Kleinere bleiben, wie sie sind.
     view.u = Math.max(1, Math.min(view.cw / 1920, view.ch / 1080));
     document.documentElement.style.setProperty('--u', view.u.toFixed(3));
@@ -2075,7 +2075,7 @@
       for (var j = 0; j < lobes.length; j++) {
         // Abdunkeln: Böen bis 34 % (je nach Stärke), große Windfelder 38 %, innen gleichmäßig, zum Rand weich.
         // Verlauf: 28.11. sanft (Böen 20 %, Felder 17 %), dann Felder 28 % („je nach Beamer schwierig zu erkennen"),
-        // 29.11. beides kräftiger (Liam: „die Schattierung für Böen ist noch nicht stark genug"). Stellschraube GUST_SHADE.
+        // 29.11. beides kräftiger (Trainer: „die Schattierung für Böen ist noch nicht stark genug"). Stellschraube GUST_SHADE.
         var L = lobes[j], al = (L.field ? GUST_SHADE.field : GUST_SHADE.gust * L.s) * fade, k2 = L.field ? [0.85, 0.4] : [0.8, 0.3];
         c.save(); c.translate(L.c, L.a); c.scale(L.rc, L.ra);
         var gr = c.createRadialGradient(0, 0, 0, 0, 0, 1);
@@ -2514,7 +2514,7 @@
   }
   function drawBoat(b, windDir, dim) {
     var st = b.trim.state, spot = state.spot === b.id;
-    // 27.11.2026 (Liam): wer im Ziel ist, wird ausgeblendet (blass, stößt mit niemandem mehr zusammen)
+    // 27.11.2026 (Trainer): wer im Ziel ist, wird ausgeblendet (blass, stößt mit niemandem mehr zusammen)
     var done = isRace() && b.finish != null && !b.pirate;
     var alpha = (b.connected ? 1 : 0.4) * (b.parked ? 0.5 : 1) * (dim && !spot ? 0.35 : 1) * (done ? 0.3 : 1);
     var size = boatSize(b);
@@ -2555,7 +2555,7 @@
     ctx.globalAlpha = 1;
   }
 
-  // 27.11.2026 (Liam: „das Abstimm-Fenster ist häufig im Weg, man sieht nicht, wer da oben ist“): vorher ein großer
+  // 27.11.2026 (Trainer: „das Abstimm-Fenster ist häufig im Weg, man sieht nicht, wer da oben ist“): vorher ein großer
   // Kasten oben über der Tonne. Jetzt klein und unten, direkt über der Reihe der Zuschauer-Boote.
   function drawVoteBox(VA, VB, rv, cw, fieldH) {
     var u = clamp(view.ch / 720, 0.85, 1.7), bh = 64 * u, bw = Math.min(cw - 40, 780 * u), bx = (cw - bw) / 2;
@@ -2834,7 +2834,7 @@
     // alle 100 ms ein Lebenszeichen mit demselben Wert, da ist Warten egal). Fällt langsam wieder ab.
     // Nur Schritte, die man sieht (mehr als 1 % des Wegs), zählen: bei langsamer Bewegung kommen die Werte in
     // größeren Abständen, aber mit winzigen Änderungen; kurz Anhalten fällt da nicht auf (sonst wäre der Versatz
-    // unnötig groß, gemessen bei Liam: oft 40 ms).
+    // unnötig groß, gemessen am Trainer-Laptop: oft 40 ms).
     var last = q.length ? q[q.length - 1] : null, dtS = last ? ts - last.t : 999;
     if (!b.remote) {
       // Uhr vom Handy stand kurz (Bildschirm aus, anderes Programm): kommen 1 s lang alle Werte „zu spät“, stimmt der
