@@ -5,6 +5,9 @@ Fernbedienung/   Version 13: Rumpf, Deck (mit Schrift-Einleger "Opti"), Pinne, S
                  Schrauben: 4 x ST2,9 x 13 Senkkopf für Kunststoff (Deck an Rumpf, ohne Einschmelzmuttern),
                  2 x ST2,2 x 6,5 Senkkopf (Anschläge von unten), 2 x M2 x 4 Senkkopf (Schiebepoti)
                  Schotknopf_Probe1-3: Probe-Knöpfe mit etwas mehr Spiel, falls der Schotknopf nicht passt
+Fernbedienung_Einschmelzmuttern/
+                 ältere Bauart: Rumpf, Deck, Anschlag für 4 x Einschmelzmutter M3 x 4 x 5 und M3 x 8.
+                 Pinne und Schotknopf aus "Fernbedienung" nehmen. Anschläge: Zapfen nach oben drucken, ins Deck stecken.
 Empfaenger/      Gehäuse für den Empfänger (ESP8266-Board): Unterteil und Deckel
 Kabelwickler/    Wickler für das 3-m-USB-Kabel einer Fernbedienung
 

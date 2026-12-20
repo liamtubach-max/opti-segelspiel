@@ -44,18 +44,18 @@
   <tr><td>1</td><td>Drehpoti ALPS RK09L1140A2U, 10 kΩ</td><td>Pinne</td></tr>
   <tr><td>1</td><td>Schiebepoti TRU F3031N, 10 kΩ linear</td><td>Schot</td></tr>
   <tr><td>1</td><td>USB-Kabel USB-A auf USB-C, 3 m</td><td>z. B. LogiLink CU0255 (der Stecker passt genau in die Führung)</td></tr>
-  <tr><td>4</td><td>Senkkopfschraube für Kunststoff ST2,9 × 13 (Blechschraube ISO 7050)</td><td>Deck an Rumpf. Schneidet ihr Gewinde selbst, keine Einschmelzmuttern nötig.</td></tr>
+  <tr><td>4</td><td>Senkkopfschraube für Kunststoff ST2,9 × 13 (Blechschraube ISO 7050)</td><td>Deck an Rumpf, schneidet ihr Gewinde selbst</td></tr>
   <tr><td>2</td><td>Senkkopfschraube für Kunststoff ST2,2 × 6,5 (ISO 7050)</td><td>Pinnen-Anschläge, von unten durchs Deck</td></tr>
   <tr><td>2</td><td>Senkkopfschraube M2 × 4</td><td>Schiebepoti ans Deck</td></tr>
   <tr><td>je ca. 30 cm</td><td>Litze 0,14 mm² in Rot, Schwarz, Gelb, Grün</td><td></td></tr>
   <tr><td>1</td><td>USB-Netzteil oder freie USB-Buchse</td><td>für mehrere Optis z. B. eine Steckdosenleiste mit USB-Netzteilen</td></tr>
 </table>
-<p><b>Werkzeug:</b> Lötkolben für die Litzen und ein Kreuzschlitz-Schraubendreher. Einschmelzmuttern braucht ihr nicht mehr.</p>
+<p><b>Werkzeug:</b> Lötkolben und Kreuzschlitz-Schraubendreher.</p>
 <p>Einmal für alle Optis: ein <b>Empfänger</b> und ein USB-Kabel von mindestens 1 m. Als Empfänger geht ein ESP8266-Board (Wemos D1 mini, NodeMCU) oder ein ESP32-Board (z. B. ESP32 DevKit). Nehmt einfach, was ihr schon habt.</p>
 
 <h2 id="druck">3D-Druck</h2>
 <p><a class="btn blue" href="https://github.com/liamtubach-max/opti-segelspiel/releases/latest/download/Opti-Fernbedienung-3D-Dateien.zip">⬇ 3D-Dateien (STL und STEP)</a></p>
-<p>Drin sind Fernbedienung (Version 13), Empfänger-Gehäuse und Kabelwickler. Gedruckt haben wir in PETG.</p>
+<p>Drin sind Fernbedienung, Empfänger-Gehäuse und Kabelwickler. Gedruckt haben wir in PETG.</p>
 <table>
   <tr><th>Teil</th><th>Lage auf dem Druckbett</th></tr>
   <tr><td>Rumpf</td><td>Boden aufs Bett, offen nach oben</td></tr>
@@ -88,6 +88,14 @@ OPTI_NAMEN="Tim,Emma,Lukas" python opti_fernbedienung.py</code></pre>
   <li>Deck aufsetzen und von unten mit 4 × ST2,9 × 13 festschrauben. Die Schrauben schneiden ihr Gewinde selbst in die Säulen. Nicht zu fest anziehen, sonst dreht das Gewinde im Kunststoff durch.</li>
   <li>Pinne auf die Welle drücken, Schotknopf auf die Nase.</li>
 </ol>
+<details><summary>Bauart mit Einschmelzmuttern (ältere Version)</summary>
+  <p>Habt ihr einen Lötkolben mit Einschmelz-Spitze, geht auch die ältere Bauart. Die Dateien liegen in der Zip im Ordner <code>Fernbedienung_Einschmelzmuttern</code>. Pinne und Schotknopf sind gleich.</p>
+  <ul>
+    <li>Statt der Kunststoff-Schrauben: 4 × Einschmelzmutter M3 × 4 × 5 und 4 × Senkkopfschraube M3 × 8.</li>
+    <li>Die Muttern mit dem Lötkolben in die 4 Säulen unter dem Deck drücken. Deck von unten mit M3 × 8 festschrauben.</li>
+    <li>Die Anschläge werden ohne Schraube hinten in die Löcher gesteckt. Druck-Lage: Zapfen nach oben.</li>
+  </ul>
+</details>
 
 <h2 id="programm">Programm aufspielen</h2>
 <p>Ihr braucht die <a href="https://www.arduino.cc/en/software">Arduino IDE</a> und das <a href="https://github.com/liamtubach-max/opti-segelspiel/archive/refs/heads/main.zip">Spiel als Zip</a> (darin der Ordner <code>firmware</code>).</p>
