@@ -114,6 +114,11 @@ Robbe (mit Halstuch in seiner Bootsfarbe, über dem Namen läuft „Robbe … s�
 - **Winddreher automatisch**: der Wind dreht langsam und zufällig, meist nur um etwa ±5°, ab und zu kommt ein
   größerer Dreher bis 15°, der eine halbe bis eine Minute bleibt. Er dreht höchstens 0,5° pro Sekunde. Beim Start
   einer Regatta hat der Wind gleich einen Winkel von 4–10° zu einer Seite (ein Ende der Linie ist besser).
+  Den großen Dreher (und das Zurückdrehen) sieht man kommen: Er zieht als dunklere Windkante mit Pfeilen in der neuen
+  Richtung von Luv übers Feld (etwa eine halbe Minute). Wer hinter der Kante ist, hat schon den neuen Wind; die
+  Wellenstriche liegen dort schon schräg. Erst wenn die Kante durch ist, drehen Windanzeige und Laylines mit.
+  Außerdem bringen dann manche Böen (etwa jede dritte bis zweite) einen Dreher von 4–9° mit: Wer hineinfährt, wird
+  angeluvt oder muss abfallen. Stellschrauben: `FRONT` und `gustTurn` in `public/game.js`.
 - **Teams**: zwei Teams, die Punkte der laufenden Übung werden zusammengezählt.
 - **Boote: Optis oder ILCAs** (Reiter Segeln, am Laptop unter Regeln): gilt sofort für alle Boote und alle Übungen. Der ILCA ist
   rund ein Viertel schneller, läuft etwas höher am Wind, dreht in größerem Bogen, gleitet länger und ist länger. Auch die

@@ -168,7 +168,7 @@
     boats: new Map(),
     wind: { dir: 0, speed: 10, base: 0 },
     shift: 0, autoShift: false,
-    gusts: [], autoGusts: false, nextGust: 6,
+    gusts: [], autoGusts: false, nextGust: 6, fronts: [],
     paused: false, started: false, cal: null, optis: null,
     mode: 'frei',
     help: { cone: true, trim: 2, tracks: false, lay: false }, // trim: 0 aus, 1 Farbskala, 2 Text
@@ -187,7 +187,7 @@
   var keys = {};
   var kiosk = /[?&]kiosk=1/.test(location.search); // läuft auf dem Raspberry Pi ohne Tastatur und Maus
   var streaks = [];
-  for (var si = 0; si < 70; si++) streaks.push({ x: Math.random() * W.w, y: Math.random() * W.h, l: 14 + Math.random() * 26 });
+  for (var si = 0; si < 100; si++) streaks.push({ x: Math.random() * W.w, y: Math.random() * W.h, l: 14 + Math.random() * 26 });
   var rec = [], recT = 0; // Aufzeichnung für die Wiederholung (letzte 60 s)
 
   // ------------------------------------------------------------------ Ton
@@ -229,7 +229,7 @@
     return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1);
   }
   function optSheet(b) {
-    var a = Math.abs(wrap(b.hdg - state.wind.dir)) / D;
+    var a = Math.abs(wrap(b.hdg - windDirAt(b.x, b.y))) / D;
     return clamp((Sim.optimalBoom(a, gustAt(b.x, b.y)) - T.boomMin) / (T.boomMax - T.boomMin), 0, 1);
   }
   function steadySpeed(hdg) {
@@ -606,8 +606,13 @@
     state.gusts.push({
       x: W.w / 2 - wx * along + wy * across, y: W.h / 2 - wy * along - wx * across,
       r: r, life: 0, end: 2 * along / 55, ang: w, lobes: lobes,
+      turn: gustTurn(),
     });
   }
+  // Dreher in der Bö (20.12.2026, Wunsch Liam: „Winddreher und Böen, die man auf dem Wasser kommen sieht“): Mit
+  // „Winddreher automatisch“ bringt etwa jede dritte bis zweite Bö auch etwas Drehung mit (4–9°), wie auf dem Wasser. Wer in so eine Bö
+  // fährt, wird angeluvt oder muss abfallen. Die Wellenstriche in der Bö zeigen die neue Richtung.
+  function gustTurn() { return state.autoShift && Math.random() < 0.4 ? (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 5) * D : 0; }
   function gustFade(q) { var end = q.end || 60; return clamp(q.life / 3, 0, 1) * clamp((end - q.life) / 8, 0, 1); }
   function gustAt(x, y) {
     var g = 0;
@@ -623,6 +628,64 @@
       }
     }
     return g;
+  }
+  // Örtliche Drehung des Winds (Bogenmaß) gegenüber state.wind.dir: aus Böen mit Dreher und aus einer Winddreher-Front,
+  // die gerade übers Feld zieht. Bei der Wiederholung immer 0 (dort gibt es nur die Boote).
+  function windTurnAt(x, y) {
+    if (state.replay) return 0;
+    var t = 0, gk = 0, gt = 0, i;
+    for (i = 0; i < state.gusts.length; i++) {
+      var q = state.gusts[i];
+      if (!q.turn) continue;
+      var k = lobeAt(q, x, y);
+      if (k > gk) { gk = k; gt = q.turn * k; }
+    }
+    for (i = 0; i < state.fronts.length; i++) t += state.fronts[i].turn * frontPassed(state.fronts[i], x, y);
+    return t + gt;
+  }
+  function windDirAt(x, y) { return wrap(state.wind.dir + windTurnAt(x, y)); }
+  function lobeAt(q, x, y) { // wie gustAt, aber nur für eine Bö
+    var wx = -Math.sin(q.ang), wy = Math.cos(q.ang), fade = gustFade(q), g = 0;
+    var dx = x - q.x, dy = y - q.y, pa = dx * wx + dy * wy, pc = dx * -wy + dy * wx;
+    for (var j = 0; j < q.lobes.length; j++) {
+      var L = q.lobes[j], ea = (pa - L.a) / L.ra, ec = (pc - L.c) / L.rc, e = Math.sqrt(ea * ea + ec * ec);
+      if (e >= 1) continue;
+      var k = clamp((1 - e) / 0.6, 0, 1); k = k * k * (3 - 2 * k) * L.s * fade;
+      if (k > g) g = k;
+    }
+    return g;
+  }
+  // Winddreher-Front (20.12.2026): Ein großer Dreher kommt nicht mehr überall gleichzeitig, sondern als Windkante von Luv
+  // übers Wasser (55 px/s wie die Böen). Man sieht sie als dunklere, gekräuselte Linie mit Pfeilen in der neuen Richtung, und
+  // dahinter liegen die Wellenstriche schon im neuen Winkel. Wer hinter der Kante ist, hat schon den neuen Wind. Ist die Kante
+  // ganz durch, gilt der Dreher überall (dann drehen auch Laylines und Windanzeige mit).
+  var FRONT = { v: 55, band: 160 };
+  function frontHalf(F) { var a = F ? F.ang : state.wind.dir; return 0.5 * (Math.abs(W.w * Math.sin(a)) + Math.abs(W.h * Math.cos(a))); } // halbe Feldlänge in Windrichtung
+  // Die Kante ist nicht gerade (20.12.2026, Liam: „etwas zu gerade“): vier Wellen mit zufälliger Lage, ein bis zwei
+  // einzelne Zungen oder Buchten und eine leichte Schräge. So kommt der Dreher an einer Stelle früher (Zunge) und an einer anderen später (Bucht).
+  function frontOff(F, c) {
+    var o = F.tilt * c;
+    for (var i = 0; i < F.w.length; i++) o += F.w[i][0] * Math.sin(c * F.w[i][1] + F.w[i][2]);
+    for (i = 0; i < F.bumps.length; i++) { var u = (c - F.bumps[i][0]) / F.bumps[i][2]; o += F.bumps[i][1] * Math.exp(-u * u); }
+    return o;
+  }
+  function frontPassed(F, x, y) {
+    var dx = x - W.w / 2, dy = y - W.h / 2, sa = Math.sin(F.ang), ca = Math.cos(F.ang);
+    var pa = dx * -sa + dy * ca, pc = dx * ca + dy * sa;
+    var k = clamp((F.d + frontOff(F, pc) - pa) / FRONT.band + 0.5, 0, 1);
+    return k * k * (3 - 2 * k);
+  }
+  function sendFront(turn) {
+    if (Math.abs(turn) < 0.5 * D) return;
+    var R = Math.random, P = 2 * Math.PI;
+    var w = [[55 + R() * 55, P / (900 + R() * 600), R() * P], [28 + R() * 30, P / (380 + R() * 180), R() * P],
+      [12 + R() * 12, P / (150 + R() * 80), R() * P], [5 + R() * 6, P / (70 + R() * 30), R() * P]];
+    var half = 0.5 * Math.sqrt(W.w * W.w + W.h * W.h), tilt = (R() - 0.5) * 0.3, max = half * Math.abs(tilt);
+    // dazu ein bis zwei einzelne Zungen oder Buchten
+    var bumps = [];
+    for (var i = 0, nb = 1 + Math.floor(R() * 2); i < nb; i++) bumps.push([(R() - 0.5) * 1.6 * half, (R() < 0.5 ? -1 : 1) * (70 + R() * 80), 120 + R() * 160]);
+    w.forEach(function (q) { max += q[0]; }); bumps.forEach(function (q) { max += Math.abs(q[1]); });
+    state.fronts.push({ ang: state.wind.dir, d: -frontHalf() - FRONT.band - max, turn: turn, w: w, bumps: bumps, tilt: tilt, max: max });
   }
 
   // ------------------------------------------------------------------ Computer-Boote
@@ -1489,12 +1552,16 @@
     if (on) {
       S.base += -S.base / WSH.tau * dt + WSH.sig * Math.sqrt(2 * dt / WSH.tau) * gauss();
       S.base = clamp(S.base, -10 * D, 10 * D);
-      if (S.bigT > 0) { S.bigT -= dt; if (S.bigT <= 0) S.big = 0; }
+      // seit 20.12.2026 kommt der große Dreher (und auch das Zurückdrehen) als Front übers Wasser, siehe sendFront
+      if (state.fronts.length) { /* erst die laufende Front abwarten */ }
+      else if (S.bigT > 0) { S.bigT -= dt; if (S.bigT <= 0) sendFront(-S.big); }
       else if ((S.bigNext -= dt) <= 0) {
-        S.big = (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 7) * D; S.bigT = 30 + Math.random() * 40;
+        var big = (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 7) * D;
+        big = clamp(big, -WSH.max - S.base, WSH.max - S.base); // zusammen höchstens 15°
+        sendFront(big - S.big); S.bigT = 30 + Math.random() * 40;
         S.bigNext = 90 + Math.random() * 120; // Pause bis zum nächsten großen Dreher (nach dessen Ende)
       }
-    } else { S.base = 0; S.big = 0; S.bigT = 0; }
+    } else { S.base = 0; S.big = 0; S.bigT = 0; state.fronts.length = 0; }
     var target = clamp(S.base + S.big, -WSH.max, WSH.max);
     var lim = (on ? WSH.rate : 2 * D) * dt; // ausgeschaltet geht er zügiger zurück
     state.shift += clamp((target - state.shift) * Math.min(1, dt / WSH.follow), -lim, lim);
@@ -1504,7 +1571,7 @@
     if (!state.autoShift) return;
     var S = state.ws || (state.ws = { base: 0, big: 0, bigT: 0, bigNext: 60 });
     S.base = (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 6) * D; S.big = 0; S.bigT = 0; S.bigNext = 60 + Math.random() * 90;
-    state.shift = S.base;
+    state.shift = S.base; state.fronts.length = 0;
   }
   function startRace() {
     if (!isRace()) return;
@@ -1555,6 +1622,16 @@
       g.x += wx * 55 * dt; g.y += wy * 55 * dt; g.life += dt;
       if (g.life > (g.end || 60)) state.gusts.splice(gi, 1);
     }
+    // Winddreher-Front: zieht übers Feld; ist sie ganz durch, gilt der Dreher überall
+    for (var fi = state.fronts.length - 1; fi >= 0; fi--) {
+      var F = state.fronts[fi];
+      F.d += FRONT.v * dt;
+      if (F.d > frontHalf(F) + FRONT.band + F.max) {
+        var WS = state.ws; if (WS) WS.big += F.turn;
+        state.shift += F.turn; state.wind.dir = wrap(state.wind.base + state.shift);
+        state.fronts.splice(fi, 1);
+      }
+    }
 
     if (state.mode === 'ballon') updateCover();
     if (dirtyOn()) updateDirtyAir();
@@ -1596,7 +1673,7 @@
       if (state.t < b.frozen) { b.v = 0; b.trim.speed = 0; updateTask(b); return; } // vom Piraten gekapert
 
       var gust = gustAt(b.x, b.y), shade = state.mode === 'ballon' && b.coveredBy ? 0.75 : dirtyOn() ? 1 - (b.airLoss || 0) : 1; // abgedeckt: weniger Wind
-      Sim.stepBoat(b, { dir: state.wind.dir, speed: state.wind.speed * (1 + 0.4 * gust) * shade, gust: gust }, dt);
+      Sim.stepBoat(b, { dir: windDirAt(b.x, b.y), speed: state.wind.speed * (1 + 0.4 * gust) * shade, gust: gust }, dt);
 
       // Strafkringel mitzählen
       if (b.penalty) {
@@ -1675,8 +1752,8 @@
     if (state.mode === 'pirat') updatePirat(dt);
 
     for (var s = 0; s < streaks.length; s++) {
-      var k = streaks[s], sp = 30 + state.wind.speed * 5;
-      k.x += wx * sp * dt; k.y += wy * sp * dt;
+      var k = streaks[s], sp = 30 + state.wind.speed * 5, kd = windDirAt(k.x, k.y);
+      k.x += -Math.sin(kd) * sp * dt; k.y += Math.cos(kd) * sp * dt;
       if (k.x < 0) k.x += W.w; else if (k.x > W.w) k.x -= W.w;
       if (k.y < 0) k.y += W.h; else if (k.y > W.h) k.y -= W.h;
     }
@@ -2024,11 +2101,50 @@
     ctx.save();
     ctx.translate(view.ox, view.oy); ctx.scale(view.s, view.s);
     ctx.beginPath(); ctx.rect(0, 0, W.w, W.h); ctx.clip();
-    // Streifen als gedrehte Rechtecke (als eine große Linie kosteten sie eine ganze Bildfläche)
-    var si = Math.sin(windDir), co = Math.cos(windDir);
-    ctx.fillStyle = 'rgba(255,255,255,.13)'; ctx.rotate(windDir);
-    for (var s = 0; s < streaks.length; s++) { var k = streaks[s]; ctx.fillRect(k.x * co + k.y * si - 1, k.y * co - k.x * si, 2, k.l); }
+    drawFronts();
+    // Streifen als gedrehte Rechtecke (als eine große Linie kosteten sie eine ganze Bildfläche). Seit 20.12.2026 jeder in der
+    // Windrichtung an seiner Stelle: in einer Bö mit Dreher und hinter einer Winddreher-Front liegen sie schräg.
+    ctx.fillStyle = 'rgba(255,255,255,.13)';
+    for (var s = 0; s < streaks.length; s++) {
+      var k = streaks[s], a = windDir + windTurnAt(k.x, k.y);
+      ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(a); ctx.fillRect(-1, 0, 2, k.l); ctx.restore();
+    }
     ctx.restore();
+  }
+  // Winddreher-Front zeichnen: weiche dunkle Kante quer zum Wind, darauf kurze Kräusel und Pfeile in der neuen Windrichtung
+  function drawFronts() {
+    if (state.replay) return;
+    var half = 0.5 * Math.sqrt(W.w * W.w + W.h * W.h); // Breite der Kante: reicht in jeder Richtung übers ganze Feld
+    for (var i = 0; i < state.fronts.length; i++) {
+      var F = state.fronts[i], B = FRONT.band;
+      ctx.save(); ctx.translate(W.w / 2, W.h / 2); ctx.rotate(F.ang);
+      // weiche dunkle Kante: 8 ineinander liegende wellige Bänder, zur Mitte hin dunkler (bis 0,28)
+      var xs = [], ys = [], x, j;
+      for (x = -half; x <= half + 25; x += 25) { xs.push(x); ys.push(F.d + frontOff(F, x) - 0.1 * B); }
+      ctx.fillStyle = 'rgba(6,36,74,.035)';
+      for (var L = 1; L <= 8; L++) {
+        var up = 0.9 * B * L / 8, dn = 0.7 * B * L / 8;
+        ctx.beginPath(); ctx.moveTo(xs[0], ys[0] - up);
+        for (j = 1; j < xs.length; j++) ctx.lineTo(xs[j], ys[j] - up);
+        for (j = xs.length - 1; j >= 0; j--) ctx.lineTo(xs[j], ys[j] + dn);
+        ctx.closePath(); ctx.fill();
+      }
+      // Kräusel (fest verteilt, damit sie nicht flackern)
+      ctx.fillStyle = 'rgba(255,255,255,.2)';
+      for (var n = 0, x = -half; x < half; x += 23, n++) {
+        var off = ((n * 37) % 11) / 11 * B * 0.9 - B * 0.6;
+        ctx.save(); ctx.translate(x, F.d + frontOff(F, x) + off); ctx.rotate(F.turn); ctx.fillRect(-1, 0, 2, 10 + (n * 13) % 12); ctx.restore();
+      }
+      // Pfeile in der neuen Richtung
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      for (var px = -half + 160; px < half; px += 320) {
+        ctx.save(); ctx.translate(px, F.d + frontOff(F, px) - B * 0.15); ctx.rotate(F.turn);
+        ctx.fillRect(-3, -26, 6, 34);
+        ctx.beginPath(); ctx.moveTo(-13, 6); ctx.lineTo(13, 6); ctx.lineTo(0, 24); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
   }
 
   function drawBalloon(x, y, col, r, sx, sy) {
@@ -2403,7 +2519,7 @@
     var alpha = (b.connected ? 1 : 0.4) * (b.parked ? 0.5 : 1) * (dim && !spot ? 0.35 : 1) * (done ? 0.3 : 1);
     var size = boatSize(b);
     if (state.help.cone && b.connected && !b.parked && !b.pirate) {
-      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(windDir);
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(windDir + windTurnAt(b.x, b.y));
       still('kegel' + (st === 'irons') + size, 0, 0, 65 * size + 2, false, function () {
         var half = T.noGo * D;
         ctx.fillStyle = st === 'irons' ? 'rgba(255,70,70,.34)' : 'rgba(255,70,70,.12)';
@@ -2995,7 +3111,7 @@
     windUp: function () { state.wind.speed = Math.min(20, state.wind.speed + 2); },
     gust: sendGust,
     autoGust: function () { state.autoGusts = !state.autoGusts; state.nextGust = 2; },
-    autoShift: function () { state.autoShift = !state.autoShift; },
+    autoShift: function () { state.autoShift = !state.autoShift; if (!state.autoShift) state.fronts.length = 0; },
     hCone: function () { state.help.cone = !state.help.cone; },
     hHints: function () { state.help.trim = (state.help.trim + 2) % 3; }, // Text -> Farbe -> aus
     hTracks: function () { state.help.tracks = !state.help.tracks; },
@@ -3107,5 +3223,5 @@
   resize(); syncPanel(); loadInfo(); connect();
   requestAnimationFrame(frame);
 
-  window.__game = { kvr: kvr, critters: critters, state: state, step: step, act: act, setMode: setMode, remoteCmd: remoteCmd };
+  window.__game = { kvr: kvr, critters: critters, state: state, step: step, act: act, setMode: setMode, remoteCmd: remoteCmd, windTurnAt: windTurnAt, sendFront: sendFront, sendGust: sendGust };
 })();
