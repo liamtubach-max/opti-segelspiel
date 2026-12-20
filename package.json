@@ -1,6 +1,6 @@
 {
   "name": "opti-segelspiel",
-  "version": "0.7.8",
+  "version": "0.8.0",
   "description": "Segel-Lernspiel für Kinder am Beamer, Handys als Fernbedienung",
   "main": "server.js",
   "scripts": {
