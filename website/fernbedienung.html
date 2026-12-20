@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opti-Fernbedienung bauen – Opti-Segelspiel</title>
+<meta name="description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend: am Beamer, gesteuert mit Handy oder Opti-Fernbedienung. Für Vereine zum Selbst-Einrichten.">
+<meta property="og:title" content="Opti-Segelspiel – Segeln lernen am Beamer">
+<meta property="og:description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend. Jedes Kind steuert sein Boot mit Pinne und Schot.">
+<meta property="og:image" content="bilder/regatta.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M15 3v20H6z' fill='%23f5c04a'/%3E%3Cpath d='M17 7l8 16h-8z' fill='%23fff'/%3E%3Cpath d='M4 25h24l-3 4H7z' fill='%232b7fc0'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 3v20H6z" fill="#f5c04a"/><path d="M17 7l8 16h-8z" fill="#fff"/><path d="M4 25h24l-3 4H7z" fill="#2b7fc0"/></svg><span>Opti-Segelspiel</span></a>
+  <nav class="nav">
+    <a href="./">Spiel</a>
+    <a href="./#ausprobieren">Ausprobieren</a>
+    <a href="einrichten.html">Einrichten</a>
+    <a href="fernbedienung.html" aria-current="page">Fernbedienung</a>
+    <a href="hilfe.html">Hilfe</a>
+  </nav>
+</div></header>
+
+<div class="page-head"><div class="wrap narrow">
+  <h1>Opti-Fernbedienung bauen</h1>
+  <p>Die Fernbedienung ist ein kleiner Opti mit echter Pinne und Schot. Sie ist freiwillig: Das Spiel läuft auch nur mit Handys.</p>
+  <div class="toc"><a href="#teile">Teile</a><a href="#druck">3D-Druck</a><a href="#loeten">Löten</a><a href="#programm">Programm aufspielen</a><a href="#empfaenger">Empfänger</a><a href="#kalibrieren">Kalibrieren</a></div>
+</div></div>
+
+<section><div class="wrap narrow"><article>
+
+<div class="grid g2" style="margin-bottom:10px">
+  <figure class="shot"><img src="bilder/fernbedienung.jpg" alt="Fertige Opti-Fernbedienung" style="aspect-ratio:auto;object-fit:contain;background:#eef4f9"><figcaption>Rumpf, Deck, Pinne und Schotknopf</figcaption></figure>
+  <figure class="shot"><img src="bilder/fernbedienung-teile.jpg" alt="Explosionsansicht der Druckteile" style="aspect-ratio:auto;object-fit:contain;background:#eef4f9"><figcaption>Die Druckteile einzeln</figcaption></figure>
+</div>
+<p>So funktioniert es: In jedem Opti misst ein ESP32-C3 die Pinne (Drehpoti) und die Schot (Schiebepoti). Er funkt die Werte an einen Empfänger, der per USB am Pi oder Laptop steckt. Ein WLAN braucht die Fernbedienung nicht. Strom bekommt sie über ein langes USB-Kabel.</p>
+
+<h2 id="teile">Teile pro Fernbedienung</h2>
+<table>
+  <tr><th>Anzahl</th><th>Teil</th><th>Hinweis</th></tr>
+  <tr><td>1</td><td>ESP32-C3 SuperMini</td><td>mit USB-C-Buchse</td></tr>
+  <tr><td>1</td><td>Drehpoti ALPS RK09L1140A2U, 10 kΩ</td><td>Pinne</td></tr>
+  <tr><td>1</td><td>Schiebepoti TRU F3031N, 10 kΩ linear</td><td>Schot</td></tr>
+  <tr><td>1</td><td>Elko 1000 µF / 16 V, 10 × 16 mm</td><td>puffert die Spannung</td></tr>
+  <tr><td>1</td><td>USB-Kabel USB-A auf USB-C, 3 m</td><td>z. B. LogiLink CU0255 (der Stecker passt genau in die Führung)</td></tr>
+  <tr><td>4</td><td>Senkkopfschraube M3 × 8 + Einschmelzmutter M3 × 4 × 5</td><td>Deck an Rumpf</td></tr>
+  <tr><td>2</td><td>Senkkopfschraube M2 × 4</td><td>Schiebepoti ans Deck</td></tr>
+  <tr><td>je ca. 30 cm</td><td>Litze 0,14 mm² in Rot, Schwarz, Gelb, Grün</td><td></td></tr>
+  <tr><td>1</td><td>USB-Netzteil oder freie USB-Buchse</td><td>für mehrere Optis z. B. eine Steckdosenleiste mit USB-Netzteilen</td></tr>
+</table>
+<p>Einmal für alle Optis: ein <b>Empfänger</b>, also ein ESP8266-Board (Wemos D1 mini oder NodeMCU), und ein USB-Kabel von mindestens 1 m.</p>
+
+<h2 id="druck">3D-Druck</h2>
+<p><a class="btn blue" href="https://github.com/liamtubach-max/opti-segelspiel/releases/latest/download/Opti-Fernbedienung-3D-Dateien.zip">⬇ 3D-Dateien (STL und STEP)</a></p>
+<p>Drin sind Fernbedienung, Empfänger-Gehäuse und Kabelwickler. Gedruckt haben wir in PETG.</p>
+<table>
+  <tr><th>Teil</th><th>Lage auf dem Druckbett</th></tr>
+  <tr><td>Rumpf</td><td>Boden aufs Bett, offen nach oben</td></tr>
+  <tr><td>Deck</td><td>Oberseite aufs Bett. Die Schrift ist ein eigener Körper: im Slicer eine zweite Farbe geben.</td></tr>
+  <tr><td>Pinne</td><td>aufrecht, der Arm braucht eine flache Stütze</td></tr>
+  <tr><td>Schotknopf</td><td>wie geliefert. Sitzt er zu fest oder zu locker, probiert die 3 Probe-Knöpfe.</td></tr>
+  <tr><td>Anschlag (2 ×)</td><td>Kopf nach unten</td></tr>
+</table>
+<details><summary>Eigene Bootsnamen aufs Deck</summary>
+  <p>Die Dateien haben „Opti“ als Schrift. Für eigene Namen: Python mit <a href="https://cadquery.readthedocs.io">CadQuery</a> installieren und das Skript aus dem Ordner <code>hardware/cad</code> starten:</p>
+  <pre><code>pip install cadquery
+OPTI_NAMEN="Tim,Emma,Lukas" python opti_fernbedienung.py</code></pre>
+  <p>Für jeden Namen entsteht ein eigenes Deck im Ordner <code>out</code>.</p>
+</details>
+
+<h2 id="loeten">Löten und Zusammenbauen</h2>
+<p>Alle Anschlüsse liegen auf einer Seite des ESP32-C3 SuperMini.</p>
+<table>
+  <tr><th>Litze</th><th>am ESP32-C3</th><th>wohin</th></tr>
+  <tr><td>Rot</td><td>3.3</td><td>je ein äußerer Anschluss von Drehpoti und Schiebepoti</td></tr>
+  <tr><td>Schwarz</td><td>G</td><td>je der andere äußere Anschluss</td></tr>
+  <tr><td>Gelb</td><td>GPIO 3</td><td>mittlerer Anschluss Drehpoti (Pinne)</td></tr>
+  <tr><td>Grün</td><td>GPIO 4</td><td>mittlerer Anschluss Schiebepoti (Schot)</td></tr>
+</table>
+<p>Wie herum die äußeren Anschlüsse liegen, ist egal. Das klärt später die Kalibrierung. Den Elko lötet ihr zwischen 5V (+) und G (−), der Streifen am Elko zeigt zu G.</p>
+<ol>
+  <li>Einschmelzmuttern mit dem Lötkolben in die 4 Säulen unter dem Deck drücken.</li>
+  <li>Schiebepoti mit 2 × M2 × 4 von oben ans Deck schrauben. Drehpoti mit seiner Mutter festziehen, die Nase zeigt nach vorn.</li>
+  <li>ESP32-C3 in den Rumpf legen, USB-Buchse zum Bug. Er wird ohne Kleben gehalten: vorn von der Steckerführung, hinten von zwei Stützen am Deck.</li>
+  <li>Elko liegend in den Sattel unter dem Schiebepoti legen.</li>
+  <li>Deck aufsetzen und von unten mit 4 × M3 × 8 festschrauben.</li>
+  <li>Pinne auf die Welle drücken, Schotknopf auf die Nase, die 2 Anschläge hinten in die Löcher stecken.</li>
+</ol>
+
+<h2 id="programm">Programm aufspielen</h2>
+<p>Ihr braucht die <a href="https://www.arduino.cc/en/software">Arduino IDE</a> und das <a href="https://github.com/liamtubach-max/opti-segelspiel/archive/refs/heads/main.zip">Spiel als Zip</a> (darin der Ordner <code>firmware</code>).</p>
+<div class="steps">
+  <div class="step"><h3>Arduino IDE vorbereiten</h3><p>Boardverwalter: <b>esp32</b> von Espressif installieren. Board: <b>ESP32C3 Dev Module</b>, „USB CDC On Boot“: <b>Enabled</b>.</p></div>
+  <div class="step"><h3>Namen eintragen</h3><p><code>firmware/Opti_Fernbedienung/Opti_Fernbedienung.ino</code> öffnen. In der Liste <code>OPTI_NAMEN</code> stehen die Bootsnamen. Tragt eure eigenen ein. Oben bei <code>OPTI_NR</code> wählt ihr, welcher Name auf diese Fernbedienung kommt (1 = erster Name).</p></div>
+  <div class="step"><h3>Hochladen</h3><p>Fernbedienung per USB anstecken, Port wählen, Hochladen. Danach blitzt die blaue LED alle 2 s kurz, wenn der Empfänger zu hören ist. Langsames Blinken heißt: kein Empfänger.</p></div>
+</div>
+<details><summary>Lötstellen prüfen</summary>
+  <p>Oben im Programm <code>KONTROLLAUSGABE = true</code> setzen und hochladen. Im Seriellen Monitor (115200 Baud) stehen dann die Rohwerte von Pinne und Schot. Beim Bewegen müssen sie sich ändern, ungefähr von 0 bis 4095. Danach wieder auf <code>false</code> stellen.</p>
+</details>
+
+<h2 id="empfaenger">Empfänger</h2>
+<ol>
+  <li>In der Arduino IDE die Boardverwalter-URL <code>http://arduino.esp8266.com/stable/package_esp8266com_index.json</code> eintragen und <b>esp8266</b> installieren.</li>
+  <li>Board <b>LOLIN(WEMOS) D1 R2 &amp; mini</b> oder <b>NodeMCU 1.0</b> wählen. <code>firmware/Opti_Empfaenger/Opti_Empfaenger.ino</code> hochladen.</li>
+  <li>Empfänger per USB an Pi oder Laptop. Leg ihn mindestens 1 m weg, USB 3 stört den Funk. Am Pi in eine schwarze USB-Buchse stecken.</li>
+</ol>
+<div class="note">Spielen zwei Vereine nah beieinander (z. B. bei einem Treffen), stellt einer von beiden einen anderen Funkkanal ein: <code>KANAL</code> oben in beiden Programmen, z. B. 6 oder 11. Er muss in allen Fernbedienungen und im Empfänger gleich sein.</div>
+
+<h2 id="kalibrieren">Kalibrieren</h2>
+<p>Einmal nach dem Bauen: Trainer-Menü, Reiter <b>Boote</b>, <b>Alle Fernbedienungen kalibrieren</b>. Fünf Schritte ohne Zeitdruck: Pinne gerade, ganz links, ganz rechts, Schot ganz dicht, ganz auf. Ganz links und rechts heißt: bis an den Anschlag.</p>
+<p>Im Reiter <b>Boote</b> seht ihr danach jede Fernbedienung mit zwei Balken. Meldet sie „Wackelkontakt“, prüft die Lötstellen am Poti.</p>
+
+</article></div></section>
+<footer><div class="wrap">
+  <div>Opti-Segelspiel · SVK-Jugend · <a href="https://github.com/liamtubach-max/opti-segelspiel">GitHub</a></div>
+  <div><a href="einrichten.html">Einrichten</a> · <a href="fernbedienung.html">Fernbedienung</a> · <a href="hilfe.html">Hilfe</a></div>
+</div></footer>
+
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hilfe – Opti-Segelspiel</title>
+<meta name="description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend: am Beamer, gesteuert mit Handy oder Opti-Fernbedienung. Für Vereine zum Selbst-Einrichten.">
+<meta property="og:title" content="Opti-Segelspiel – Segeln lernen am Beamer">
+<meta property="og:description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend. Jedes Kind steuert sein Boot mit Pinne und Schot.">
+<meta property="og:image" content="bilder/regatta.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M15 3v20H6z' fill='%23f5c04a'/%3E%3Cpath d='M17 7l8 16h-8z' fill='%23fff'/%3E%3Cpath d='M4 25h24l-3 4H7z' fill='%232b7fc0'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 3v20H6z" fill="#f5c04a"/><path d="M17 7l8 16h-8z" fill="#fff"/><path d="M4 25h24l-3 4H7z" fill="#2b7fc0"/></svg><span>Opti-Segelspiel</span></a>
+  <nav class="nav">
+    <a href="./">Spiel</a>
+    <a href="./#ausprobieren">Ausprobieren</a>
+    <a href="einrichten.html">Einrichten</a>
+    <a href="fernbedienung.html">Fernbedienung</a>
+    <a href="hilfe.html" aria-current="page">Hilfe</a>
+  </nav>
+</div></header>
+
+<div class="page-head"><div class="wrap narrow">
+  <h1>Hilfe</h1>
+  <p>Die häufigsten Probleme und was hilft. Steht eure Frage nicht dabei, schreibt sie auf GitHub.</p>
+  <div class="toc"><a href="#handys">Handys</a><a href="#bild">Bild</a><a href="#fernbedienung">Fernbedienung</a><a href="#pi">Raspberry Pi</a><a href="#frage">Frage stellen</a></div>
+</div></div>
+
+<section><div class="wrap narrow"><article>
+
+<h2 id="handys">Handys</h2>
+<details><summary>Der QR-Code öffnet keine Seite</summary>
+  <ul>
+    <li>Ist das Handy im selben WLAN wie Pi oder Laptop? Mobile Daten ausschalten hilft manchmal.</li>
+    <li>Gast-WLANs trennen die Geräte oft voneinander („Client-Isolation“). Dann ein anderes WLAN nehmen oder den Pi sein eigenes WLAN machen lassen (<a href="einrichten.html#netz">WLAN</a>).</li>
+    <li>Am Windows-Laptop: Die Firewall muss das Spiel in <b>privaten Netzwerken</b> erlauben. Das WLAN muss in Windows als „Privat“ eingestellt sein.</li>
+    <li>Zeigt der QR-Code am Laptop eine falsche Adresse (z. B. mit VPN)? Klickt auf den QR-Code, dann kommt die nächste Adresse.</li>
+  </ul>
+</details>
+<details><summary><code>opti.local</code> geht auf einem Handy nicht</summary>
+  <p>Manche Android-Handys kennen <code>.local</code>-Adressen nicht. Nehmt die Adresse als Zahl: Sie steht im Trainer-Menü, Reiter <b>Pi</b>, unter <b>Auslastung</b>. Oder Tastatur an den Pi und <kbd>T</kbd> drücken.</p>
+</details>
+<details><summary>Das Handy geht in den Ruhezustand</summary>
+  <p>Das Spiel hält den Bildschirm wach, sobald man einmal getippt hat. Hilft das nicht: in den Handy-Einstellungen die Bildschirm-Zeit verlängern.</p>
+</details>
+
+<h2 id="bild">Bild</h2>
+<details><summary>Das Bild ruckelt</summary>
+  <p>Trainer-Menü, Reiter <b>Pi</b>, <b>Auslastung</b>. Oben steht in einem Satz, was los ist. Gut sind 60 Bilder pro Sekunde. An 4K-Fernsehern stellt der Pi von selbst auf Full HD mit 60 Hz.</p>
+</details>
+<details><summary>Am Rand fehlt etwas vom Bild</summary>
+  <p>Am Fernseher oder Beamer das Bildformat auf „Just Scan“, „Vollbild“ oder „1:1“ stellen.</p>
+</details>
+<details><summary>Kein Ton</summary>
+  <p>Der Pi 5 gibt Ton nur über HDMI aus. Hat der Beamer keinen Lautsprecher, braucht ihr Lautsprecher am Beamer oder einen HDMI-Audio-Adapter. Lautstärke: Trainer-Menü, Reiter <b>Ansicht</b>, <b>Ton</b>.</p>
+</details>
+
+<h2 id="fernbedienung">Fernbedienung</h2>
+<details><summary>Der Empfänger wird nicht gefunden</summary>
+  <ul>
+    <li>Anderes USB-Kabel probieren. Manche Kabel können nur laden.</li>
+    <li>Am Windows-Laptop braucht der Empfänger je nach Board einen Treiber: CH340 oder CP210x.</li>
+    <li>Den Seriellen Monitor der Arduino IDE schließen, sonst ist der Port belegt.</li>
+  </ul>
+</details>
+<details><summary>Der Empfänger hört keinen Opti</summary>
+  <ul>
+    <li>Blinkt die LED am Opti langsam, hört er den Empfänger nicht.</li>
+    <li>Empfänger mindestens 1 m vom Rechner weglegen. USB 3 und USB-Dongles stören den Funk.</li>
+    <li>Ist der <code>KANAL</code> in allen Programmen gleich?</li>
+  </ul>
+</details>
+<details><summary>Die Pinne hakt oder das Boot zuckt</summary>
+  <ul>
+    <li>Am Laptop zeigt <kbd>D</kbd> je Opti, wie viele Werte ankommen und wie viel im Funk verloren geht.</li>
+    <li>Meldet das Trainer-Menü „Wackelkontakt“, prüft die Lötstellen am Poti, vor allem Schwarz (G) und den mittleren Anschluss.</li>
+    <li>Viel Funkverlust: Empfänger näher an die Optis oder einen anderen Kanal probieren.</li>
+  </ul>
+</details>
+<details><summary>Ein Opti erscheint zweimal mit gleichem Namen</summary>
+  <p>Zwei Fernbedienungen haben dieselbe <code>OPTI_NR</code>. Der zweite bekommt eine „2“ angehängt. Besser jedem Opti eine eigene Nummer geben.</p>
+</details>
+<details><summary>Neue Windows-Version: Kalibrierung behalten</summary>
+  <p>Die Kalibrierung steht in der Datei <code>optis.json</code> im Spiel-Ordner. Kopiert sie in den neuen Ordner.</p>
+</details>
+
+<h2 id="pi">Raspberry Pi</h2>
+<details><summary>Befehle zur Fehlersuche</summary>
+  <table>
+    <tr><th>Was</th><th>Befehl</th></tr>
+    <tr><td>Läuft das Spiel?</td><td><code>systemctl status opti-spiel</code></td></tr>
+    <tr><td>Meldungen vom Spiel</td><td><code>journalctl -u opti-spiel -n 50</code></td></tr>
+    <tr><td>Meldungen vom Update</td><td><code>journalctl -u 'opti-update@*' -n 50</code></td></tr>
+    <tr><td>Meldungen vom eigenen WLAN</td><td><code>journalctl -u opti-notnetz -n 30</code></td></tr>
+    <tr><td>Vollbild verlassen</td><td>Tastatur anstecken, <kbd>Alt</kbd> + <kbd>F4</kbd></td></tr>
+  </table>
+</details>
+<details><summary>Ein Update geht schief</summary>
+  <p>Startet eine neue Version nicht, läuft nach spätestens 1 Minute wieder die alte. Im Reiter <b>Pi</b> gibt es außerdem <b>Zurück zur vorigen Version</b>, auch ohne Internet.</p>
+</details>
+
+<h2 id="frage">Frage stellen oder Wunsch melden</h2>
+<p>Schreibt eure Frage, einen Fehler oder einen Wunsch für eine neue Übung auf GitHub. Dafür braucht ihr ein kostenloses GitHub-Konto. Hilfreich sind: was ihr gemacht habt, was passiert ist, und ein Foto vom Bildschirm.</p>
+<p><a class="btn blue" href="https://github.com/liamtubach-max/opti-segelspiel/issues/new">Frage oder Wunsch auf GitHub</a></p>
+
+</article></div></section>
+<footer><div class="wrap">
+  <div>Opti-Segelspiel · SVK-Jugend · <a href="https://github.com/liamtubach-max/opti-segelspiel">GitHub</a></div>
+  <div><a href="einrichten.html">Einrichten</a> · <a href="fernbedienung.html">Fernbedienung</a> · <a href="hilfe.html">Hilfe</a></div>
+</div></footer>
+
+</body>
+</html>

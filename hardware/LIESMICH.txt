@@ -1,0 +1,20 @@
+Opti-Segelspiel – 3D-Dateien
+=============================
+
+Fernbedienung/   Rumpf, Deck (mit Schrift-Einleger "Opti"), Pinne, Schotknopf, 2 x Anschlag
+                 Schotknopf_Probe1-3: Probe-Knöpfe mit etwas mehr Spiel, falls der Schotknopf nicht passt
+Empfaenger/      Gehäuse für den Empfänger (ESP8266-Board): Unterteil und Deckel
+Kabelwickler/    Wickler für das 3-m-USB-Kabel einer Fernbedienung
+
+Drucken (getestet mit PETG):
+- Rumpf: Boden aufs Bett
+- Deck: Oberseite aufs Bett (die Schrift ist ein eigener Körper, im Slicer andere Farbe geben)
+- Pinne: aufrecht, der Arm braucht eine flache Stütze
+- Anschläge: Kopf nach unten
+- Empfänger: Unterteil aufrecht, Deckel mit der Oberseite aufs Bett
+
+Eigene Namen auf dem Deck: Skript hardware/cad/opti_fernbedienung.py mit CadQuery starten,
+z. B.  OPTI_NAMEN="Tim,Emma,Lukas" python opti_fernbedienung.py
+
+Bauanleitung: https://liamtubach-max.github.io/opti-segelspiel/fernbedienung.html
+Lizenz der 3D-Dateien: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.de)

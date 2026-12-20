@@ -3,6 +3,8 @@
 Segel-Lernspiel für den Beamer. Jedes Kind steuert einen Opti mit Pinne und Schot,
 über das Handy oder über eine gedruckte Opti-Fernbedienung (ESP32-C3). Beides geht auch gemischt.
 
+**Website mit Demo, Anleitungen und Downloads: https://liamtubach-max.github.io/opti-segelspiel/**
+
 ## Starten
 
 Auf dem Laptop (für den Raspberry Pi siehe [pi/ANLEITUNG.md](pi/ANLEITUNG.md)):
@@ -166,6 +168,8 @@ Robbe (mit Halstuch in seiner Bootsfarbe, über dem Namen läuft „Robbe … s�
 - `public/controller.html`: die Handy-Fernbedienung
 - `public/trainer.html`: das Trainer-Menü fürs Handy
 - `test/sim-test.js`: Physik-Tests (`node test/sim-test.js`)
+- `website/`: die Website (GitHub Pages, mit `public/` als Demo)
+- `hardware/cad/`: CadQuery-Skripte der Fernbedienung, des Empfänger-Gehäuses und des Kabelwicklers (`hardware/build.sh` baut alle 3D-Dateien)
 
 ## Steuerung
 
@@ -302,6 +306,8 @@ der gerade noch gesteuert hat.
 
 GNU General Public License v3.0, siehe [LICENSE](LICENSE). Das Spiel darf frei benutzt, geändert und weitergegeben werden.
 Wer eine geänderte Version weitergibt, muss den Quelltext unter derselben Lizenz mitgeben.
+
+Die 3D-Dateien und CadQuery-Skripte in `hardware/` stehen unter CC BY-SA 4.0.
 
 Mitgeliefert werden fremde Bausteine mit eigenen Lizenzen: die Pakete in `node_modules` (Lizenztext jeweils im Ordner) sowie
 `NoSleep.min.js` und `qrcode.js` in `public/vendor`.

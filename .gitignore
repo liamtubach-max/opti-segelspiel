@@ -3,3 +3,6 @@ optis.json
 optis.json.neu
 opti-diagnose*.txt
 opti-rohwerte*.csv
+hardware/cad/out*/
+hardware/cad/pack/
+hardware/*.zip
