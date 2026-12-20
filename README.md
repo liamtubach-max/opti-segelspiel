@@ -26,20 +26,22 @@ Pfeil runter holt dicht, Pfeil hoch fiert). Im Trainer-Menü gibt es außerdem C
 Das Trainer-Handy öffnet `http://<Adresse des Laptops>:8080/t` (die genaue Adresse steht im
 Startfenster und unten im Trainer-Menü am Laptop). Eine PIN gibt es im Moment nicht.
 Oben stehen immer die laufende Übung mit kurzer Erklärung, Pause, Neu aufstellen und bei Regatten das Startsignal.
-Darunter fünf Reiter:
+Darunter sechs Reiter (seit 20.12. neu sortiert):
 
 - **Übung**: Einstellung zur laufenden Übung (Kurs, Zahl der Tonnen, Zahl der Jäger, Rolle anzeigen),
-  darunter alle Übungen in drei Gruppen
-- **Regeln**: Strafkringel, Abwinde, Wenden und Halsen leicht/echt, Boote (Optis oder ILCAs), Teams – jeweils mit kurzer Erklärung
-- **Wind**: Stärke, Richtung, Winddreher, Böen. Böen ziehen als sanft dunklere Flecken mit dem Wind übers Feld
+  darunter alle Übungen in drei Gruppen, ganz unten Nachbesprechen (Kursspuren, Wiederholung, Spuren löschen)
+- **Boote**: jedes Boot zeigen (Spotlight), Trimm-Hilfe pro Kind, herausnehmen, Computer-Boote und ihre Stärke,
+  Punkte (Teams, Punkte auf null)
+- **Wind**: Stärke, Richtung, Winddreher, Böen, Abwinde. Böen ziehen als sanft dunklere Flecken mit dem Wind übers Feld
   (seit 28.11. groß, in Windrichtung lang gezogen und in verschiedenen Formen: unregelmäßig rund, lange Streifen,
   Katzenpfoten aus 3–5 Flecken, breite Fronten; weich ein- und ausgeblendet). In der Bö gibt es bis 40 % mehr Wind.
   Etwa jede 5. Bö ist ein großes Windfeld auf einer Seite des Felds (20–30 % mehr Wind) – dann lohnt sich diese Seite.
   Böen und Windfelder sind kräftig dunkel gezeichnet, damit man sie auch am Beamer gut erkennt (Stärke: `GUST_SHADE`
   in `public/game.js`, Böen 0,34, Windfelder 0,38).
   Automatische Böen kommen zufällig alle 16–32 s. Sie ziehen ganz über das Feld.
-- **Ansicht**: Trimm-Hilfe für alle (aus / Farbe / Text), Wind-Kegel, Laylines, QR-Code, Ton und Lautstärke, Kursspuren, Wiederholung
-- **Boote**: jedes Boot zeigen (Spotlight), Trimm-Hilfe pro Kind, herausnehmen, Computer-Boote und ihre Stärke, Punkte auf null
+- **Segeln**: Strafkringel, Wenden und Halsen leicht/echt, Bootsart (Optis oder ILCAs) – jeweils mit kurzer Erklärung
+- **Hilfen**: Trimm-Hilfe für alle (aus / Farbe / Text), Wind-Kegel, Laylines, darunter Beamer: QR-Code, Ton und Lautstärke
+- **Technik**: Opti-Fernbedienungen und Kalibrieren. Auf dem Pi außerdem Update, WLAN, Auslastung, Ausschalten
 
 Sobald ein Trainer-Handy verbunden ist, verschwindet der Trainer-Knopf vom Beamer-Bild.
 
@@ -83,10 +85,10 @@ stärker – und der Bug rutscht zur Seite weg, damit niemand hängen bleibt. Da
   gleicht das Spiel die Fahrt der beiden etwas an, damit sie überlappend an der Zone ankommen.
 - **Aufschießer**: an der Boje ankommen und dabei fast stehen (in den Wind drehen oder Schot auf). Es zählt, wer mit höchstens
   einem Fünftel der Höchstfahrt dicht herankommt. Wer die Boje rammt, braucht einen neuen Anlauf.
-- **Hafen**: durch die Einfahrt in der Mole, zu Boje A und B hinter den Stegen und wieder hinaus zu C.
+- **Hafen**: durch die Einfahrt in der Mole, außen um Boje A und B hinter den Stegen herum und wieder hinaus um C (seit 20.12., vorher reichte hinfahren).
   Wer an Mole oder Steg anstößt, wird stark gebremst (kein Strafkringel).
-- **Regatta**: 30 s Countdown, Start über die Linie, um die Luvtonne herum (egal wie herum), zurück durchs Ziel. Frühstart wird erkannt.
-- **Regatta Kurs** (schwer): Kurs wählbar: Dreieck, Up and Down mit Ablauftonne 1a und Leetor (2 Runden), Trapez,
+- **Up and Down** (bis 20.12. „Regatta“): 30 s Countdown, Start über die Linie, Luvtonne an Backbord lassen (Pfeil an der Tonne), zurück durchs Ziel. Frühstart wird erkannt.
+- **Regattabahnen** (bis 20.12. „Regatta Kurs“) (schwer): Kurs wählbar: Dreieck, Up and Down mit Ablauftonne 1a und Leetor (2 Runden), Trapez,
   und als Ausnahme ein Dreieck an Steuerbord. Bahnmarken werden wie bei echten Regatten an Backbord gelassen.
   Am Leetor fährt man zwischen den beiden Tonnen durch und rundet dann eine davon (die linke an Steuerbord,
   die rechte an Backbord). Gezählt wird, sobald man nach dem Tor außen an einer der Tonnen wieder nach oben fährt
@@ -113,7 +115,7 @@ Robbe (mit Halstuch in seiner Bootsfarbe, über dem Namen läuft „Robbe … s�
   größerer Dreher bis 15°, der eine halbe bis eine Minute bleibt. Er dreht höchstens 0,5° pro Sekunde. Beim Start
   einer Regatta hat der Wind gleich einen Winkel von 4–10° zu einer Seite (ein Ende der Linie ist besser).
 - **Teams**: zwei Teams, die Punkte der laufenden Übung werden zusammengezählt.
-- **Boote: Optis oder ILCAs** (Reiter Regeln, am Laptop unter Regeln): gilt sofort für alle Boote und alle Übungen. Der ILCA ist
+- **Boote: Optis oder ILCAs** (Reiter Segeln, am Laptop unter Regeln): gilt sofort für alle Boote und alle Übungen. Der ILCA ist
   rund ein Viertel schneller, läuft etwas höher am Wind, dreht in größerem Bogen, gleitet länger und ist länger. Auch die
   Zone (drei Bootslängen) und die Abwinde wachsen mit. Werte: `CLASSES` in `public/sim.js`, Maße: `HULLS` in `public/game.js`.
 - **Strafkringel** (nur wenn eingeschaltet), zwei Fälle:
@@ -138,7 +140,7 @@ Robbe (mit Halstuch in seiner Bootsfarbe, über dem Namen läuft „Robbe … s�
     über betroffenen Booten steht z. B. „Abwind −20 %“.
   - Gilt in allen Übungen außer Ausweichen (die Ballonjagd hat ihre eigene Windschatten-Regel). Boote im Ziel nehmen
     keinen Wind mehr weg.
-- **Im Ziel** (Regatta und Regatta Kurs, seit 27.11.): Boote, die durchs Ziel sind, werden blass ausgeblendet. Sie
+- **Im Ziel** (Up and Down und Regattabahnen, seit 27.11.): Boote, die durchs Ziel sind, werden blass ausgeblendet. Sie
   stoßen mit niemandem mehr zusammen und bekommen keine Strafkringel mehr; beim nächsten Start sind sie wieder normal.
 - **Wenden und Halsen leicht/echt** (seit 20.11. neu verteilt):
   - "leicht": im Wind wirkt das Ruder auch ohne Fahrt (wie mit etwa halber Fahrt voraus), und lässt man die
@@ -152,7 +154,7 @@ Robbe (mit Halstuch in seiner Bootsfarbe, über dem Namen läuft „Robbe … s�
 - **Spotlight**: am Trainer-Handy den Namen antippen, das Boot wird am Beamer hervorgehoben.
 - **Computer-Boote** (Reiter Boote): Stärke schwach, mittel oder stark. Mittel ist Standard.
 - **Wiederholung**: spielt die letzten 60 s mit Kursspuren in doppeltem Tempo ab (Taste R oder unter "Mehr").
-- **Laylines** (Ansicht): gestrichelte Linien an allen Tonnen, die man gegen den Wind anliegt, und an den Enden einer Ziellinie in Luv. Grün = Steuerbordbug, rot = Backbordbug. Der Winkel kommt aus der Polare (bester Kurs am Wind) und dreht mit Winddrehern mit. Wirkt bei Kreuzen, Regatta und Regatta Kurs.
+- **Laylines** (Hilfen): gestrichelte Linien an allen Tonnen, die man gegen den Wind anliegt, und an den Enden einer Ziellinie in Luv. Grün = Steuerbordbug, rot = Backbordbug. Der Winkel kommt aus der Polare (bester Kurs am Wind) und dreht mit Winddrehern mit. Wirkt bei Kreuzen, Up and Down und Regattabahnen.
 
 ## Dateien
 

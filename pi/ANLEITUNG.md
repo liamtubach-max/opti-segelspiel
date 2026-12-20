@@ -27,7 +27,7 @@ von GitHub, installiert wird auf Knopfdruck im Trainer-Menü.
 7. Wenn „Fertig“ dasteht: `sudo reboot`
 8. Steck den Empfänger in eine **schwarze** USB-Buchse (USB 2). Leg ihn mindestens 1 m vom Pi weg.
 9. Kalibriere die Fernbedienungen einmal neu (Trainer-Menü, Boote).
-10. Hast du den Pi zu Hause eingerichtet? Dann trag noch zu Hause das Vereins-WLAN ein: Trainer-Menü, Reiter **Pi**, **WLAN
+10. Hast du den Pi zu Hause eingerichtet? Dann trag noch zu Hause das Vereins-WLAN ein: Trainer-Menü, Reiter **Technik**, **WLAN
     eintragen**. Im Verein verbindet er sich damit von selbst.
 
 Ohne GitHub geht es auch: Spiel-Ordner auf den Pi kopieren und dort `sudo bash pi/install.sh` starten. Dann kommt die
@@ -36,14 +36,14 @@ Kalibrierung vom Laptop gleich mit.
 ## Benutzen
 
 1. Trainer-Handy ins Vereins-WLAN, dann den Aufkleber am Gehäuse scannen oder `http://opti.local/t` öffnen.
-2. Will jemand mit dem Handy mitsegeln? Trainer-Menü, Reiter **Ansicht**, **QR-Code** einschalten. Er ist von Anfang an aus.
+2. Will jemand mit dem Handy mitsegeln? Trainer-Menü, Reiter **Hilfen**, **QR-Code** einschalten. Er ist von Anfang an aus.
 3. Zum Schluss den Pi ausschalten, siehe unten.
 
 **Warnung:** Das Trainer-Menü hat keine PIN. Jeder im Vereins-WLAN, der die Adresse kennt, kann es öffnen und den Pi auch
 ausschalten.
 
 Geht `opti.local` auf einem Handy nicht? Dann brauchst du die Adresse als Zahl. Sie steht auf einem anderen Trainer-Handy im
-Reiter **Pi** unter **Auslastung**, oder nach der Taste **T** auf einer Tastatur am Pi unten im Menü am Beamer.
+Reiter **Technik** unter **Auslastung**, oder nach der Taste **T** auf einer Tastatur am Pi unten im Menü am Beamer.
 
 Öffnet der QR-Code keine Seite, obwohl das Handy im richtigen WLAN ist? Dann trennt der Router die Geräte voneinander
 („Client-Isolation“, oft in Gastnetzen). Abschalten lassen oder den Pi ein eigenes WLAN machen lassen, siehe unten.
@@ -51,7 +51,7 @@ Reiter **Pi** unter **Auslastung**, oder nach der Taste **T** auf einer Tastatur
 ## An und aus
 
 - **An:** Netzteil einstecken. Hängt der ausgeschaltete Pi noch am Strom: den Knopf neben der Lampe einmal drücken.
-- **Aus:** denselben Knopf einmal drücken. Oder im Trainer-Menü: Reiter **Pi**, **Ausschalten**.
+- **Aus:** denselben Knopf einmal drücken. Oder im Trainer-Menü: Reiter **Technik**, **Ausschalten**.
 - **Warnung:** Stecker erst ziehen, wenn die Lampe am Pi rot leuchtet. Sonst kann die SD-Karte kaputtgehen.
 - Halte den Knopf nicht lange gedrückt. Das schaltet hart aus, wie Stecker ziehen.
 
@@ -63,7 +63,7 @@ dasselbe wie der Knopf auf der Platine. Die Polung ist egal. Setz ihn so, dass K
 
 ## Läuft das Bild flüssig?
 
-Trainer-Menü, Reiter **Pi**, **Auslastung**. Oben steht in einem Satz, was los ist, darunter die Werte. Gut sind 60 Bilder pro Sekunde.
+Trainer-Menü, Reiter **Technik**, **Auslastung**. Oben steht in einem Satz, was los ist, darunter die Werte. Gut sind 60 Bilder pro Sekunde.
 
 - An 4K-Fernsehern gibt der Pi oft nur 30 Bilder pro Sekunde aus. Deshalb stellt er beim Start Full HD mit 60 Hz ein, wenn der
   Bildschirm das kann. Das Spiel zeichnet ohnehin in Full HD.
@@ -73,7 +73,7 @@ Trainer-Menü, Reiter **Pi**, **Auslastung**. Oben steht in einem Satz, was los 
 
 ## Updates
 
-1. Trainer-Menü, Reiter **Pi**, **Nach Update suchen**. Der Pi lädt die neue Version und probiert sie aus. Das Spiel läuft weiter.
+1. Trainer-Menü, Reiter **Technik**, **Nach Update suchen**. Der Pi lädt die neue Version und probiert sie aus. Das Spiel läuft weiter.
 2. **Installieren** antippen. Das Spiel startet in wenigen Sekunden neu.
 
 - Der Pi sieht auch von selbst nach. Er lädt dann nur, installiert wird erst auf Knopfdruck.
@@ -95,7 +95,7 @@ unten am Beamer steht dann, wie das Trainer-Handy hineinkommt:
 
 1. Handy ins WLAN `Opti-Segelspiel`, Passwort `optisegeln`.
 2. Aufkleber scannen oder `http://10.42.0.1/t` öffnen.
-3. Soll der Pi ins Vereins-WLAN? Reiter **Pi**, **WLAN eintragen**, **Speichern**. Der Pi wechselt dorthin, das Handy musst du danach
+3. Soll der Pi ins Vereins-WLAN? Reiter **Technik**, **WLAN eintragen**, **Speichern**. Der Pi wechselt dorthin, das Handy musst du danach
    auch wieder ins Vereins-WLAN bringen. Stimmt das Passwort nicht, kommt das eigene WLAN nach etwa einer Minute wieder.
 
 - Das Spiel und die Opti-Fernbedienungen laufen die ganze Zeit weiter.
@@ -107,9 +107,9 @@ unten am Beamer steht dann, wie das Trainer-Handy hineinkommt:
 1. Stell in `/etc/opti-segelspiel.conf` `HOTSPOT="ja"` ein. Name und Passwort stehen in derselben Datei.
 2. Gib ein: `sudo bash /opt/opti-segelspiel/aktuell/pi/install.sh && sudo reboot`
 
-- Nach dem Einschalten im Trainer-Menü (Reiter **Ansicht**, **QR-Code**) stehen am Beamer dann zwei QR-Codes: erst WLAN, dann Mitsegeln. Das Trainer-Menü ist `http://10.42.0.1/t`.
+- Nach dem Einschalten im Trainer-Menü (Reiter **Hilfen**, **QR-Code**) stehen am Beamer dann zwei QR-Codes: erst WLAN, dann Mitsegeln. Das Trainer-Menü ist `http://10.42.0.1/t`.
 - Die Handys kommen nur bis zum Pi, nicht ins Internet. Manche melden das, trotzdem verbunden bleiben.
-- Für Updates braucht der Pi ein Netzwerkkabel oder ein WLAN, das du im Reiter **Pi** einträgst.
+- Für Updates braucht der Pi ein Netzwerkkabel oder ein WLAN, das du im Reiter **Technik** einträgst.
 - Das eigene WLAN läuft auf 5 GHz, damit es die Fernbedienungen (2,4 GHz, Kanal 1) nicht stört. Wenn ein altes Handy es nicht
   sieht, stell `HOTSPOT_BAND="bg"` und `HOTSPOT_CHANNEL="11"` ein.
 
