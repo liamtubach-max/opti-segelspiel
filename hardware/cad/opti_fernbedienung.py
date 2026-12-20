@@ -1,6 +1,8 @@
 """
 Opti-Fernbedienung – parametrisches Gehäuse (CadQuery)
 Koordinaten: x = Bug (0) -> Heck, y = Steuerbord +, z = Druckbett (0) nach oben. Einheiten mm.
+Version 13 (20.12.2026): ohne Einschmelzmuttern. Deck mit Schrauben für Kunststoff (selbstschneidend) direkt in die
+Säulen, Pinnen-Anschläge von unten angeschraubt statt gesteckt (kein Presssitz mehr). Alte Bauart: BEFESTIGUNG = "einschmelz".
 Bauteilmaße aus Datenblättern (ALPS RK09L1140A2U, TRU F3031N, ESP32-C3 SuperMini) – nach Lieferung nachmessen!
 
 Aufruf:  python opti_fernbedienung.py            -> Teile mit allen Namen aus NAMES
@@ -104,10 +106,17 @@ TIL_LEN  = 40.0                  # Pinne (Achse bis Knopfmitte)
 ELKO_D, ELKO_L = 10.0, 16.0
 ELKO_X0, ELKO_Y = 42.0, 12.0
 
+# Befestigung Deck (v13, Wunsch Trainer 20.12.: langfristig ohne Einschmelzmuttern, dafür braucht man spezielles Werkzeug)
+#   "blech":      Senkkopf-Schraube für Kunststoff ST2,9 x 13 (Blechschraube ISO 7050 / DIN 7982 oder PT-Schraube 30 x 12)
+#                 schneidet ihr Gewinde selbst in die Säule. Kernloch verzeiht Drucktoleranzen.
+#   "einschmelz": wie bis v12.2, M3 x 8 Senkkopf in Einschmelzmutter M3 x L4 x D5
+BEFESTIGUNG = os.environ.get("OPTI_BEFESTIGUNG", "blech")
+PILOT_D, PILOT_DEPTH = 2.5, 10.0       # Kernloch ST2,9 in der Säule (2,4-2,6 geht), Schraube greift ca. 8,6 mm
+HEAD_R_BOT = 2.95 if BEFESTIGUNG == "blech" else 3.25   # Senkung unten im Rumpf (Kopf ST2,9 Ø 5,5 / M3 Ø 6)
 # Schrauben / Einschmelzmuttern M3 x L4 x D5
 SCREWS   = [(30 * S, 13 * S), (30 * S, -13 * S), (80 * S, 13 * S), (80 * S, -13 * S)]
 INS_D, INS_DEPTH = 4.2, 7.0
-Z_SPLIT  = 4.4                   # Trennhöhe Rumpf-Dom / Deck-Säule (M3x8 von unten greift ca. 3,6 mm)
+Z_SPLIT  = 4.4                   # Trennhöhe Rumpf-Dom / Deck-Säule (ST2,9 x 13 greift ca. 8,6 mm; früher M3x8 ca. 3,6 mm)
 DOME_D   = 8.0
 
 
@@ -184,13 +193,13 @@ _slab = (cq.Workplane("YZ", origin=(XB_ST - T_TRANSOM, 0, _z0s)).transformed(rot
 _box = cq.Workplane("XY", origin=(L - 14, -POT_W / 2 - 1.5, T_FLOOR + 2.0)).box(20, POT_W + 3.0, H_HULL, centered=False)
 hull = hull.cut(_box.intersect(_slab))
 
-# Schraubdome: Schrauben M3x8 Senkkopf von UNTEN, Einschmelzmuttern in den Säulen am Deck -> Deck oben ganz glatt
+# Schraubdome: Senkkopf-Schrauben von UNTEN in die Säulen am Deck (v13 Kunststoff-Schraube, früher Einschmelzmutter) -> Deck oben ganz glatt
 for (x, y) in SCREWS:
     dome = (cq.Workplane("XY", origin=(x, y, T_FLOOR - 0.5)).circle(DOME_D / 2).extrude(Z_SPLIT - T_FLOOR + 0.5)
             .faces(">Z").edges().fillet(0.4))
     hull = hull.union(dome)
     hull = hull.cut(cq.Workplane("XY", origin=(x, y, -1)).circle(1.7).extrude(Z_SPLIT + 2))
-    hull = hull.cut(cq.Workplane().add(cq.Solid.makeCone(3.25, 1.7, 1.55, cq.Vector(x, y, -0.01))))
+    hull = hull.cut(cq.Workplane().add(cq.Solid.makeCone(HEAD_R_BOT, 1.7, HEAD_R_BOT - 1.7 + 0.3, cq.Vector(x, y, -0.01))))
 
 # ESP-Aufnahme
 esp_x1 = ESP_X0 + ESP_L
@@ -264,24 +273,43 @@ deck = deck.cut(cq.Workplane("XY", origin=(SP_X, 0, H_HULL - 1)).slot2D(SP_TRAVE
 for dx in (-SP_HOLE / 2, SP_HOLE / 2):
     deck = deck.cut(cq.Workplane("XY", origin=(SP_X + dx, 0, H_HULL - 1)).circle(1.15).extrude(5))         # M2 x 4 Senkkopf
     deck = deck.cut(cq.Workplane().add(cq.Solid.makeCone(1.15, 2.05, 0.9, cq.Vector(SP_X + dx, 0, Z_DECK_TOP - 0.9 + 0.001))))
-for (x, y) in SCREWS:   # Säulen mit Einschmelzmutter von unten
+for (x, y) in SCREWS:   # Säulen: Kernloch für Kunststoff-Schraube bzw. Einschmelzmutter, von unten
     deck = deck.union(cq.Workplane("XY", origin=(x, y, Z_SPLIT)).circle(DOME_D / 2).extrude(H_HULL - Z_SPLIT + 0.1)
                       .faces("<Z").edges().chamfer(0.4))
-    deck = deck.cut(cq.Workplane("XY", origin=(x, y, Z_SPLIT - 0.1)).circle(INS_D / 2).extrude(INS_DEPTH + 0.1))
-    deck = deck.cut(cq.Workplane().add(cq.Solid.makeCone(INS_D / 2 + 0.6, INS_D / 2, 0.6, cq.Vector(x, y, Z_SPLIT - 0.01))))
+    _hd, _hl = (PILOT_D, PILOT_DEPTH) if BEFESTIGUNG == "blech" else (INS_D, INS_DEPTH)
+    deck = deck.cut(cq.Workplane("XY", origin=(x, y, Z_SPLIT - 0.1)).circle(_hd / 2).extrude(_hl + 0.1))
+    deck = deck.cut(cq.Workplane().add(cq.Solid.makeCone(_hd / 2 + 0.6, _hd / 2, 0.6, cq.Vector(x, y, Z_SPLIT - 0.01))))
 
 # Anschläge für die Pinne in den hinteren Ecken (Drehpoti dreht 300°, Pinne soll vorher anschlagen; Wunsch Trainer 18.11.)
-STOP_D, STOP_H = 6.0, 5.0
+STOP_D = 6.0
+STOP_H = 5.5 if BEFESTIGUNG == "blech" else 5.0   # v13: 0,5 mm höher, damit über dem Kernloch 1 mm Deckel bleibt
 STOP_X = L - 5.5
 STOP_Y = halfbeam_top(STOP_X) - 5.0
-# Als Steckstifte (das Deck wird mit der Oberseite aufs Bett gedruckt): Loch im Deck, Stift mit Zapfen, Presssitz
-PEG_D, PEG_L, PEG_FIT = 3.0, 2.3, 0.1
+# Das Deck wird mit der Oberseite aufs Bett gedruckt, darum sind die Anschläge eigene Teile.
+# v13 (Trainer 20.12.: „nicht auf die 3D-Druck-Toleranzen ankommen"): von unten durchs Deck angeschraubt,
+#   Senkkopf-Schraube für Kunststoff ST2,2 x 6,5 (ISO 7050). Durchgangsloch mit Luft, Kernloch im Anschlag -> kein Presssitz.
+#   Die Senkung unten im Deck schneidet die Deck-Lippe dort örtlich aus (Lippe zentriert trotzdem rundum).
+#   Bis v12.2: Steckstift mit Zapfen Ø 3,1 in Ø 3 (Presssitz).
+PEG_D, PEG_L, PEG_FIT = 3.0, 2.3, 0.1                  # nur alte Bauart
+ST_HOLE, ST_PILOT, ST_PILOT_L = 2.6, 1.8, 4.5          # Durchgang im Deck, Kernloch ST2,2 im Anschlag
+ST_HEAD_R, ST_HEAD_K = 2.25, 1.15                      # Senkung für Kopf Ø 4,2 (k 1,1)
 for _s in (1, -1):
-    deck = deck.cut(cq.Workplane("XY", origin=(STOP_X, _s * STOP_Y, H_HULL - 3)).circle(PEG_D / 2).extrude(T_DECK + 4))   # ab H_HULL-1 schlug der Schnitt auf Steuerbord still fehl
+    _c = (STOP_X, _s * STOP_Y)
+    if BEFESTIGUNG == "blech":
+        deck = deck.cut(cq.Workplane("XY", origin=(_c[0], _c[1], H_HULL - 3)).circle(ST_HOLE / 2).extrude(T_DECK + 4))
+        deck = deck.cut(cq.Workplane("XY", origin=(_c[0], _c[1], H_HULL - 3)).circle(ST_HEAD_R + 0.5).extrude(3.0))   # Lippe örtlich weg
+        deck = deck.cut(cq.Workplane().add(cq.Solid.makeCone(ST_HEAD_R, ST_HOLE / 2, ST_HEAD_K, cq.Vector(_c[0], _c[1], H_HULL - 0.01))))
+    else:
+        deck = deck.cut(cq.Workplane("XY", origin=(_c[0], _c[1], H_HULL - 3)).circle(PEG_D / 2).extrude(T_DECK + 4))   # ab H_HULL-1 schlug der Schnitt auf Steuerbord still fehl
 stop_pin = (cq.Workplane("XY", origin=(STOP_X, STOP_Y, Z_DECK_TOP)).circle(STOP_D / 2).extrude(STOP_H)
-            .faces(">Z").edges().chamfer(1.0)          # 1-mm-Fase statt Rundung (druckt ohne Stützen, Trainer 19.11.)
-            .union(cq.Workplane("XY", origin=(STOP_X, STOP_Y, Z_DECK_TOP - PEG_L)).circle(PEG_D / 2 + PEG_FIT / 2).extrude(PEG_L + 0.1)
-                   .faces("<Z").chamfer(0.3)))
+            .faces(">Z").edges().chamfer(1.0))         # 1-mm-Fase statt Rundung (druckt ohne Stützen, Trainer 19.11.)
+if BEFESTIGUNG == "blech":
+    stop_pin = stop_pin.faces("<Z").edges().chamfer(0.3)       # Bettkante (Elefantenfuß)
+    stop_pin = stop_pin.cut(cq.Workplane("XY", origin=(STOP_X, STOP_Y, Z_DECK_TOP - 0.1)).circle(ST_PILOT / 2).extrude(ST_PILOT_L + 0.1))
+    stop_pin = stop_pin.cut(cq.Workplane().add(cq.Solid.makeCone(ST_PILOT / 2 + 0.4, ST_PILOT / 2, 0.4, cq.Vector(STOP_X, STOP_Y, Z_DECK_TOP - 0.01))))
+else:
+    stop_pin = stop_pin.union(cq.Workplane("XY", origin=(STOP_X, STOP_Y, Z_DECK_TOP - PEG_L)).circle(PEG_D / 2 + PEG_FIT / 2).extrude(PEG_L + 0.1)
+                              .faces("<Z").chamfer(0.3))
 
 def name_inlay(name):
     """Name längs auf beiden Seiten; Buchstaben-Oberkante zeigt zur Bootsmitte -> von außen lesbar."""
@@ -417,10 +445,10 @@ if __name__ == "__main__":
     for n, p in parts.items():
         s = p.val()
         print(f"{n:11s} gültig={s.isValid()}  Volumen={s.Volume():8.0f} mm³")
-    fix = parts["Rumpf"].union(parts["Deck"], clean=False).union(stop_pin, clean=False).union(stop_pin.mirror("XZ"), clean=False)
-    for ang in (-80, -50, -30, 0, 30, 50, 80, 85, -85):
+    fix = [parts["Rumpf"], parts["Deck"], stop_pin, stop_pin.mirror("XZ")]   # einzeln prüfen (vereinigt fehlte ein Anschlag still)
+    for ang in (-80, -50, -30, 0, 30, 50, 80, 82, -82, 85, -85):
         mv = parts["Pinne"].rotate((POT_X, 0, 0), (POT_X, 0, 1), ang)
-        v = mv.intersect(fix).val().Volume()
+        v = sum(r.Volume() for f in fix for r in mv.intersect(f).vals())
         print(f"  Pinne bei {ang:+d}°: Kollision mit Rumpf/Deck {v:.2f} mm³")
     for pn in ("Rumpf", "Deck", "Pinne", "Schotknopf"):
         for dn, d in dummies.items():
@@ -430,6 +458,15 @@ if __name__ == "__main__":
     for _s in (1, -1):   # beide Löcher für die Anschläge vorhanden?
         _pr = cq.Workplane("XY", origin=(STOP_X, _s * STOP_Y, H_HULL - 0.5)).circle(1.0).extrude(T_DECK + 0.4)
         print(f"  Loch Anschlag {'Stb' if _s > 0 else 'Bb'}: Rest im Loch {_pr.intersect(parts['Deck']).val().Volume():.2f} mm³ (soll 0)")
+    if BEFESTIGUNG == "blech":   # Schraubenkopf (Anschlag) frei von Rumpf? Kernlöcher vorhanden?
+        for _s in (1, -1):
+            _hd = cq.Workplane().add(cq.Solid.makeCone(2.1, 1.1, 1.1, cq.Vector(STOP_X, _s * STOP_Y, H_HULL)))
+            print(f"  Kopf ST2,2 {'Stb' if _s > 0 else 'Bb'} x Rumpf: {_hd.intersect(parts['Rumpf']).val().Volume():.2f} mm³, x Deck: {_hd.intersect(parts['Deck']).val().Volume():.2f} mm³ (soll 0)")
+        _pr = cq.Workplane("XY", origin=(STOP_X, STOP_Y, Z_DECK_TOP)).circle(0.6).extrude(ST_PILOT_L - 0.1)
+        print(f"  Kernloch Anschlag: Rest {_pr.intersect(stop_pin).val().Volume():.2f} mm³ (soll 0), Deckel oben {STOP_H - ST_PILOT_L:.1f} mm")
+        for (x, y) in SCREWS[:1]:
+            _pr = cq.Workplane("XY", origin=(x, y, Z_SPLIT)).circle(0.8).extrude(PILOT_DEPTH - 0.1)
+            print(f"  Kernloch Säule: Rest {_pr.intersect(parts['Deck']).val().Volume():.2f} mm³ (soll 0), Schraube greift {13 - Z_SPLIT:.1f} mm")
     for f in sorted(os.listdir(OUT)):   # STEP-Dateien zurücklesen: jede muss Volumenkörper enthalten
         if f.endswith(".step"):
             sl = cq.importers.importStep(os.path.join(OUT, f)).solids().vals()
