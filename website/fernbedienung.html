@@ -44,23 +44,25 @@
   <tr><td>1</td><td>Drehpoti ALPS RK09L1140A2U, 10 kΩ</td><td>Pinne</td></tr>
   <tr><td>1</td><td>Schiebepoti TRU F3031N, 10 kΩ linear</td><td>Schot</td></tr>
   <tr><td>1</td><td>USB-Kabel USB-A auf USB-C, 3 m</td><td>z. B. LogiLink CU0255 (der Stecker passt genau in die Führung)</td></tr>
-  <tr><td>4</td><td>Senkkopfschraube M3 × 8 + Einschmelzmutter M3 × 4 × 5</td><td>Deck an Rumpf</td></tr>
+  <tr><td>4</td><td>Senkkopfschraube für Kunststoff ST2,9 × 13 (Blechschraube ISO 7050)</td><td>Deck an Rumpf. Schneidet ihr Gewinde selbst, keine Einschmelzmuttern nötig.</td></tr>
+  <tr><td>2</td><td>Senkkopfschraube für Kunststoff ST2,2 × 6,5 (ISO 7050)</td><td>Pinnen-Anschläge, von unten durchs Deck</td></tr>
   <tr><td>2</td><td>Senkkopfschraube M2 × 4</td><td>Schiebepoti ans Deck</td></tr>
   <tr><td>je ca. 30 cm</td><td>Litze 0,14 mm² in Rot, Schwarz, Gelb, Grün</td><td></td></tr>
   <tr><td>1</td><td>USB-Netzteil oder freie USB-Buchse</td><td>für mehrere Optis z. B. eine Steckdosenleiste mit USB-Netzteilen</td></tr>
 </table>
+<p><b>Werkzeug:</b> Lötkolben für die Litzen und ein Kreuzschlitz-Schraubendreher. Einschmelzmuttern braucht ihr nicht mehr.</p>
 <p>Einmal für alle Optis: ein <b>Empfänger</b> und ein USB-Kabel von mindestens 1 m. Als Empfänger geht ein ESP8266-Board (Wemos D1 mini, NodeMCU) oder ein ESP32-Board (z. B. ESP32 DevKit). Nehmt einfach, was ihr schon habt.</p>
 
 <h2 id="druck">3D-Druck</h2>
 <p><a class="btn blue" href="https://github.com/liamtubach-max/opti-segelspiel/releases/latest/download/Opti-Fernbedienung-3D-Dateien.zip">⬇ 3D-Dateien (STL und STEP)</a></p>
-<p>Drin sind Fernbedienung, Empfänger-Gehäuse und Kabelwickler. Gedruckt haben wir in PETG.</p>
+<p>Drin sind Fernbedienung (Version 13), Empfänger-Gehäuse und Kabelwickler. Gedruckt haben wir in PETG.</p>
 <table>
   <tr><th>Teil</th><th>Lage auf dem Druckbett</th></tr>
   <tr><td>Rumpf</td><td>Boden aufs Bett, offen nach oben</td></tr>
   <tr><td>Deck</td><td>Oberseite aufs Bett. Die Schrift ist ein eigener Körper: im Slicer eine zweite Farbe geben.</td></tr>
   <tr><td>Pinne</td><td>aufrecht, der Arm braucht eine flache Stütze</td></tr>
   <tr><td>Schotknopf</td><td>wie geliefert. Sitzt er zu fest oder zu locker, probiert die 3 Probe-Knöpfe.</td></tr>
-  <tr><td>Anschlag (2 ×)</td><td>Kopf nach unten</td></tr>
+  <tr><td>Anschlag (2 ×)</td><td>flache Seite mit dem Loch aufs Bett</td></tr>
 </table>
 <details><summary>Eigene Bootsnamen aufs Deck</summary>
   <p>Die Dateien haben „Opti“ als Schrift. Für eigene Namen: Python mit <a href="https://cadquery.readthedocs.io">CadQuery</a> installieren und das Skript aus dem Ordner <code>hardware/cad</code> starten:</p>
@@ -80,11 +82,11 @@ OPTI_NAMEN="Tim,Emma,Lukas" python opti_fernbedienung.py</code></pre>
 </table>
 <p>Wie herum die äußeren Anschlüsse liegen, ist egal. Das klärt später die Kalibrierung.</p>
 <ol>
-  <li>Einschmelzmuttern mit dem Lötkolben in die 4 Säulen unter dem Deck drücken.</li>
+  <li>Die 2 Anschläge hinten aufs Deck setzen und von unten mit 2 × ST2,2 × 6,5 festschrauben.</li>
   <li>Schiebepoti mit 2 × M2 × 4 von oben ans Deck schrauben. Drehpoti mit seiner Mutter festziehen, die Nase zeigt nach vorn.</li>
   <li>ESP32-C3 in den Rumpf legen, USB-Buchse zum Bug. Er wird ohne Kleben gehalten: vorn von der Steckerführung, hinten von zwei Stützen am Deck.</li>
-  <li>Deck aufsetzen und von unten mit 4 × M3 × 8 festschrauben.</li>
-  <li>Pinne auf die Welle drücken, Schotknopf auf die Nase, die 2 Anschläge hinten in die Löcher stecken.</li>
+  <li>Deck aufsetzen und von unten mit 4 × ST2,9 × 13 festschrauben. Die Schrauben schneiden ihr Gewinde selbst in die Säulen. Nicht zu fest anziehen, sonst dreht das Gewinde im Kunststoff durch.</li>
+  <li>Pinne auf die Welle drücken, Schotknopf auf die Nase.</li>
 </ol>
 
 <h2 id="programm">Programm aufspielen</h2>
