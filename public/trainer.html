@@ -100,7 +100,7 @@
 
   /* Reiter unten */
   #tabs { flex: none; display: flex; background: #0a1c30; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); gap: 4px; }
-  #tabs button { flex: 1 1 0; min-height: 50px; font-size: 14px; background: transparent; color: #9fc3e6; padding: 6px 2px; }
+  #tabs button { flex: 1 1 0; min-height: 50px; font-size: 13px; background: transparent; color: #9fc3e6; padding: 6px 1px; }
   #tabs button.on { background: #1d4e7e; color: #fff; font-weight: 600; }
   [hidden] { display: none !important; }
   .block > b > i { font-style: normal; font-weight: 500; color: #9fc3e6; }
@@ -167,6 +167,14 @@
       </div>
     </div>
     <div id="modes"></div>
+    <h2>Nachbesprechen</h2>
+    <div class="sw" data-a="hTracks" id="swTracks">
+      <div class="t"><b>Kursspuren</b><span>Jedes Boot zieht seine Spur hinter sich her.</span></div><div class="tog"></div>
+    </div>
+    <div class="row">
+      <button data-a="replay" id="bReplay" class="wide">Wiederholung der letzten 60 s</button>
+      <button data-a="clearTracks" class="wide">Spuren löschen</button>
+    </div>
   </div>
 
   <!-- Regeln -->
@@ -174,22 +182,19 @@
     <div class="sw" data-a="penalty" id="swPen">
       <div class="t"><b>Strafkringel</b><span>Bei Berührung dreht das Boot, das nach KVR hätte ausweichen müssen. Tonne berührt: auch ein Kringel. Ein Kringel ist eine Wende und direkt danach eine Halse (oder umgekehrt).</span></div><div class="tog"></div>
     </div>
-    <div class="sw" data-a="dirty" id="swDirty">
-      <div class="t"><b>Abwinde</b><span>Wie echt: Hinter dem Segel liegt ein Windschatten (am Wind schräg nach achtern-Lee, vor dem Wind nach vorn), bis 35 % weniger Wind. In Luv knapp hinter einem Boot gibt es Rückwind. Wird als weiche Fahne angezeigt. Nicht beim Ausweichen.</span></div><div class="tog"></div>
-    </div>
+    
+    
     <div class="block">
       <b>Wenden und Halsen</b>
       <span id="tackInfo"></span>
       <div class="seg" id="segTack"><button data-set="tack" data-v="leicht">leicht</button><button data-set="tack" data-v="echt">echt</button></div>
     </div>
     <div class="block">
-      <b>Boote</b>
+      <b>Bootsart</b>
       <span id="classInfo"></span>
       <div class="seg" id="segClass"><button data-set="boatClass" data-v="opti">Optis</button><button data-set="boatClass" data-v="ilca">ILCAs</button></div>
     </div>
-    <div class="sw" data-a="teams" id="swTeams">
-      <div class="t"><b>Teams</b><span>Zwei Teams, die Punkte der laufenden Übung werden zusammengezählt.</span></div><div class="tog"></div>
-    </div>
+    
   </div>
 
   <!-- Wind -->
@@ -210,6 +215,10 @@
       <div class="t"><b>Böen automatisch</b><span>Dunkle Flecken ziehen übers Wasser, darin weht mehr Wind.</span></div><div class="tog"></div>
     </div>
     <div class="row"><button data-a="gust" class="wide">Jetzt eine Böe schicken</button></div>
+    <h2>Windschatten</h2>
+    <div class="sw" data-a="dirty" id="swDirty">
+      <div class="t"><b>Abwinde</b><span>Wie echt: Hinter dem Segel liegt ein Windschatten (am Wind schräg nach achtern-Lee, vor dem Wind nach vorn), bis 35 % weniger Wind. In Luv knapp hinter einem Boot gibt es Rückwind. Wird als weiche Fahne angezeigt. Nicht beim Ausweichen.</span></div><div class="tog"></div>
+    </div>
   </div>
 
   <!-- Ansicht -->
@@ -225,24 +234,16 @@
     <div class="sw" data-a="hLay" id="swLay">
       <div class="t"><b>Laylines</b><span>Gestrichelte Linien an Luvtonne und Ziel: ab hier liegt man die Tonne an (grün Steuerbordbug, rot Backbordbug). Drehen mit dem Wind mit.</span></div><div class="tog"></div>
     </div>
+    <h2>Beamer</h2>
     <div class="sw" data-a="qr" id="swQr">
       <div class="t"><b>QR-Code</b><span>Zum Mitsegeln am Beamer anzeigen.</span></div><div class="tog"></div>
     </div>
-    <h2>Ton</h2>
     <div class="sw" data-a="sound" id="swSound">
       <div class="t"><b>Ton</b><span>Startsignale, Tonnen und Punkte.</span></div><div class="tog"></div>
     </div>
     <div class="block">
       <b>Lautstärke <i id="volTxt"></i></b>
       <input type="range" id="vol" min="0" max="100" step="5" aria-label="Lautstärke">
-    </div>
-    <h2>Nachbesprechen</h2>
-    <div class="sw" data-a="hTracks" id="swTracks">
-      <div class="t"><b>Kursspuren</b><span>Jedes Boot zieht seine Spur hinter sich her.</span></div><div class="tog"></div>
-    </div>
-    <div class="row">
-      <button data-a="replay" id="bReplay" class="wide">Wiederholung der letzten 60 s</button>
-      <button data-a="clearTracks" class="wide">Spuren löschen</button>
     </div>
   </div>
 
@@ -251,6 +252,21 @@
     <div id="boats"></div>
     <div id="none">Noch niemand an Bord</div>
     <p class="note">„Zeigen" hebt das Boot am Beamer hervor. „Trimm" stellt die Trimm-Hilfe nur für dieses Kind um.</p>
+    <h2>Computer-Boote</h2>
+    <div class="row"><button data-a="bot">eins dazu</button><button data-a="noBots">alle weg</button></div>
+    <div class="block" style="margin-top:8px">
+      <b>Stärke der Computer-Boote</b>
+      <div class="seg" id="segBot" style="margin-top:8px"><button data-set="botLevel" data-v="0">schwach</button><button data-set="botLevel" data-v="1">mittel</button><button data-set="botLevel" data-v="2">stark</button></div>
+    </div>
+    <h2>Punkte</h2>
+    <div class="sw" data-a="teams" id="swTeams">
+      <div class="t"><b>Teams</b><span>Zwei Teams, die Punkte der laufenden Übung werden zusammengezählt.</span></div><div class="tog"></div>
+    </div>
+    <div class="row"><button id="bZero" class="wide">Punkte auf null</button></div>
+  </div>
+
+  <!-- Raspberry Pi: nur sichtbar, wenn das Spiel auf dem Pi läuft -->
+  <div class="page" id="pPi">
     <h2>Opti-Fernbedienungen</h2>
     <div class="block">
       <b id="optiSt">Empfänger: –</b>
@@ -261,18 +277,7 @@
         ganz rechts, Schot dicht, Schot auf) und jeweils „Weiter" tippen. Am Beamer sieht man dabei jeden Opti als Balken.
         Einmal reicht, es wird gespeichert (auf dem Laptop bzw. auf dem Pi). Fernbedienungen, die nicht bewegt wurden, behalten ihre alte Einstellung.</p>
     </div>
-    <h2>Computer-Boote</h2>
-    <div class="row"><button data-a="bot">eins dazu</button><button data-a="noBots">alle weg</button></div>
-    <div class="block" style="margin-top:8px">
-      <b>Stärke der Computer-Boote</b>
-      <div class="seg" id="segBot" style="margin-top:8px"><button data-set="botLevel" data-v="0">schwach</button><button data-set="botLevel" data-v="1">mittel</button><button data-set="botLevel" data-v="2">stark</button></div>
-    </div>
-    <h2>Punkte</h2>
-    <div class="row"><button id="bZero" class="wide">Punkte auf null</button></div>
-  </div>
-
-  <!-- Raspberry Pi: nur sichtbar, wenn das Spiel auf dem Pi läuft -->
-  <div class="page" id="pPi">
+    <div id="piOnly" hidden>
     <h2>Update</h2>
     <div class="block">
       <b id="sysVer">Version –</b>
@@ -299,16 +304,17 @@
     <h2>Pi</h2>
     <div class="row"><button id="bOff">Ausschalten</button><button id="bReboot">Neu starten</button></div>
     <p class="note">Vor dem Ausstecken ausschalten und warten, bis die Lampe am Pi rot leuchtet.</p>
+    </div>
   </div>
 </div>
 
 <div id="tabs">
   <button data-tab="pUebung" class="on">Übung</button>
-  <button data-tab="pRegeln">Regeln</button>
-  <button data-tab="pWind">Wind</button>
-  <button data-tab="pAnsicht">Ansicht</button>
   <button data-tab="pBoote" id="tabBoote">Boote</button>
-  <button data-tab="pPi" id="tabPi" hidden>Pi</button>
+  <button data-tab="pWind">Wind</button>
+  <button data-tab="pRegeln">Segeln</button>
+  <button data-tab="pAnsicht">Hilfen</button>
+  <button data-tab="pPi" id="tabPi">Technik</button>
 </div>
 
 <script>
@@ -562,7 +568,7 @@
   }
   function renderSys(m) {
     var busy = m.state === 'busy';
-    hid($('tabPi'), false);
+    hid($('tabPi'), false); hid($('piOnly'), false);
     txt($('sysVer'), 'Version ' + (m.v || '?'));
     txt($('sysMsg'), m.msg || 'Noch nicht nach Updates gesucht.');
     txt($('sysNote'), m.hotspot

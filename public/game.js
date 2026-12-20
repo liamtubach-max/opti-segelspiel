@@ -84,15 +84,15 @@
     ballon: { name: 'Ballonjagd', info: 'Sammelt Ballons. Wer einem anderen Boot 2 Sekunden den Wind nimmt, schnappt sich einen', marks: [] },
     pirat: { name: 'Pirat', info: 'Der Pirat jagt alle. Mit gut getrimmtem Segel und halbem Wind seid ihr schneller', marks: [] },
     hafen: {
-      name: 'Hafen', info: 'Durch die Einfahrt, zu Boje A und B im Hafen und wieder hinaus zu C. Nicht anstoßen', seq: true,
+      name: 'Hafen', info: 'Durch die Einfahrt, um Boje A und B im Hafen herum und wieder hinaus um C. Nicht anstoßen', seq: true, round: true,
       marks: [{ x: 1300, y: 140, l: 'A' }, { x: 1300, y: 780, l: 'B' }, { x: 300, y: 460, l: 'C' }],
     },
     regatta: {
-      name: 'Regatta', info: 'Start über die Linie, um die Luvtonne herum und zurück ins Ziel',
-      marks: [{ x: 800, y: 150, l: 'Luv' }],
+      name: 'Up and Down', info: 'Start über die Linie, Luvtonne an Backbord lassen, zurück ins Ziel',
+      marks: [{ x: 800, y: 150, l: 'Luv', side: 'bb' }],
     },
     dreieck: {
-      name: 'Regatta Kurs', info: '', marks: courseMarks(COURSES.dreieck),
+      name: 'Regattabahnen', info: '', marks: courseMarks(COURSES.dreieck),
     },
   };
   var GROUPS = [
@@ -105,8 +105,10 @@
   delete MODES.pirat;
   // Hafen: Mole mit Einfahrt und zwei Stege (Rechtecke x, y, Breite, Höhe)
   var OBST = [{ x: 890, y: 0, w: 22, h: 380 }, { x: 890, y: 540, w: 22, h: 360 }, { x: 1150, y: 250, w: 450, h: 20 }, { x: 1150, y: 640, w: 450, h: 20 }];
-  var HWP = [{ x: 700, y: 460 }, { x: 1030, y: 460 }, { x: 1030, y: 150, lane: [950, 1110] }, { x: 1300, y: 140 }, { x: 1040, y: 160 },
-    { x: 1030, y: 780 }, { x: 1300, y: 780 }, { x: 1030, y: 790 }, { x: 1030, y: 470, lane: [950, 1110] }, { x: 700, y: 460 }, { x: 300, y: 460 }];
+  // Computer-Boote fahren außen um A, B und C herum (20.12.2026, Wunsch Liam: auch im Hafen um die Tonnen)
+  var HWP = [{ x: 700, y: 460 }, { x: 1030, y: 460 }, { x: 1030, y: 150, lane: [950, 1110] }, { x: 1250, y: 200 }, { x: 1460, y: 195 }, { x: 1460, y: 85 }, { x: 1250, y: 85 }, { x: 1040, y: 160 },
+    { x: 1030, y: 780 }, { x: 1250, y: 720 }, { x: 1460, y: 720 }, { x: 1460, y: 840 }, { x: 1250, y: 840 }, { x: 1030, y: 790 }, { x: 1030, y: 470, lane: [950, 1110] }, { x: 700, y: 460 },
+    { x: 420, y: 530 }, { x: 210, y: 530 }, { x: 210, y: 390 }, { x: 420, y: 390 }];
   // Das Feld ist 20 % größer als die Maße, in denen die Kurse oben notiert sind: alles mitskalieren.
   // Die Regatta-Kurse rücken zusätzlich nach links, weil rechts die Bootsliste schwebt.
   var K = W.w / 1600, RACE_DX = -100;
@@ -139,6 +141,8 @@
         m.ox = (m.x - q.x) / n; m.oy = (m.y - q.y) / n;
       });
     });
+    // Hafen: A und B außen = zur Hafenmauer hin, C außen = weg vom Hafen
+    MODES.hafen.marks.forEach(function (m) { m.ox = m.l === 'C' ? -1 : 1; m.oy = 0; });
     OBST.forEach(function (o) { sc(o, 0); }); HWP.forEach(function (o) { sc(o, 0); });
   })();
   function setCourse(k, keep) {
@@ -706,7 +710,7 @@
         var gx = clamp(b.x, LINE.x1 + 50, LINE.x2 - 50);
         goal = b.y > LINE.y && b.x > LINE.x1 + 20 && b.x < LINE.x2 - 20 ? { x: gx, y: LINE.y - 70 } : { x: gx, y: LINE.y + 70 };
       } else if (state.race.phase === 'racing' && state.mode === 'dreieck') goal = triGoal(b);
-      else if (state.race.phase === 'racing' && b.leg === 1) goal = roundGoal(b, m.marks[0], 0, 'r1');
+      else if (state.race.phase === 'racing' && b.leg === 1) goal = roundGoal(b, m.marks[0], 1, 'r1');
       else if (state.race.phase === 'racing') goal = finishGoal(b, (LINE.x1 + LINE.x2) / 2, LINE.y, 1, 80);
     }
     if (!goal) {
@@ -1285,7 +1289,7 @@
     var m = MODES[state.mode];
     if (m.seq) {
       var mk = m.marks[b.next % m.marks.length];
-      // Halbwind-Pendeln und Kreuzen: einmal außen um die Tonne herum, egal in welche Richtung. Hafen: hinfahren reicht.
+      // Halbwind-Pendeln, Kreuzen und Hafen: einmal außen um die Tonne herum, egal in welche Richtung.
       if (m.round) b.status = !b.penalty && dist(b, mk) < 130 ? 'Um die Boje herum!' : '';
       if (!b.penalty && (m.round ? rounded(b, mk, 0) : reached(b, mk))) {
         addPoints(b, 1); b.next = (b.next + 1) % m.marks.length;
@@ -1340,8 +1344,8 @@
         } else if (state.mode === 'dreieck') {
           triTask(b, r);
         } else if (b.leg === 1) {
-          b.status = dist(b, m.marks[0]) < 130 ? 'Um die Luvtonne herum!' : 'Zur Luvtonne';
-          if (rounded(b, m.marks[0], 0)) { b.leg = 2; flash(m.marks[0].x, m.marks[0].y, b.color); ding(); }
+          b.status = dist(b, m.marks[0]) < 130 ? 'Luvtonne an Backbord!' : 'Zur Luvtonne (an Backbord)';
+          if (rounded(b, m.marks[0], 1)) { b.leg = 2; flash(m.marks[0].x, m.marks[0].y, b.color); ding(); }
         } else if (b.leg === 2) {
           b.status = 'Zurück ins Ziel';
           if (inLine && b.prevY < LINE.y && b.y >= LINE.y && penaltyFirst(b)) {
@@ -2211,7 +2215,8 @@
       ctx.font = '600 18' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       textOutline('Einfahrt', 901 * K, 460 * K); textOutline('Hafen', 1300 * K, 460 * K);
     }
-    if (m.round || state.mode === 'regatta') m.marks.forEach(drawRoundArc);
+    if (state.mode === 'regatta') m.marks.forEach(drawRoundArrow); // Regatta: Tonne an Backbord
+    else if (m.round) m.marks.forEach(drawRoundArc);
     m.marks.forEach(function (mk) { drawBuoy(mk.x, mk.y, mk.l); });
     (state.coins || []).forEach(function (c) { drawBuoy(c.x, c.y, '', '#ffe066'); });
     if (m.seq || m.dots) {
