@@ -35,6 +35,9 @@ const RAW_MAX = 45000; // Zeilen, danach wird nicht mehr mitgeschrieben (rund 2 
 const TIMEOUT_MS = 2000; // so lange ohne Paket -> Opti gilt als weg
 const DEFAULT_CAL = { pL: 1248, pM: 2048, pR: 2848, sD: 150, sA: 3950 }; // bis kalibriert ist
 const USB_VENDORS = { '1a86': 'CH340', '10c4': 'CP210x', '0403': 'FTDI', '067b': 'PL2303' };
+// ESP32-C3/S3 mit USB direkt am Chip. So eine Platine steckt auch in jeder Fernbedienung: nur prüfen, wenn kein
+// Empfänger mit eigenem USB-Chip (oben) da ist, damit Fernbedienungen, die nur zum Laden am Rechner hängen, in Ruhe bleiben.
+const USB_NATIV = { '303a': 'ESP32 USB' };
 
 function clamp(v, lo, hi) {
   return Math.min(hi, Math.max(lo, v));
@@ -461,7 +464,8 @@ function createOptis(hooks) {
         try {
           const l = fs.readdirSync('/dev').filter((f) => /^tty(USB|ACM)\d+$/.test(f)).map((f) => ({ path: '/dev/' + f, vid: usbVendor(f) }));
           // Geräte mit anderem Chip in Ruhe lassen (z. B. eine Fernbedienung, die nur zum Laden am Pi hängt)
-          return l.filter((p) => !p.vid || USB_VENDORS[p.vid]).map((p) => ({ path: p.path, chip: USB_VENDORS[p.vid] || '' }));
+          const chip = l.filter((p) => !p.vid || USB_VENDORS[p.vid]).map((p) => ({ path: p.path, chip: USB_VENDORS[p.vid] || '' }));
+          return chip.length ? chip : l.filter((p) => USB_NATIV[p.vid]).map((p) => ({ path: p.path, chip: USB_NATIV[p.vid] }));
         } catch (e) {
           return [];
         }
@@ -471,9 +475,9 @@ function createOptis(hooks) {
         candidates.logged = true;
         for (const p of list) diag('Port ' + p.path + ': ' + JSON.stringify(p));
       }
-      return list
-        .filter((p) => USB_VENDORS[String(p.vendorId || '').toLowerCase()])
-        .map((p) => ({ path: p.path, chip: USB_VENDORS[String(p.vendorId).toLowerCase()] }));
+      const vid = (p) => String(p.vendorId || '').toLowerCase();
+      const chip = list.filter((p) => USB_VENDORS[vid(p)]).map((p) => ({ path: p.path, chip: USB_VENDORS[vid(p)] }));
+      return chip.length ? chip : list.filter((p) => USB_NATIV[vid(p)]).map((p) => ({ path: p.path, chip: USB_NATIV[vid(p)] }));
     }
 
     function closePort(p) {

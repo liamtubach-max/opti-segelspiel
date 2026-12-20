@@ -284,7 +284,7 @@ server.listen(PORT, '0.0.0.0', () => {
     console.log('  Kein Netzwerk gefunden – Handys können sich so nicht verbinden.');
   }
   console.log('');
-  console.log('  Opti-Fernbedienungen: Empfänger (ESP8266) einfach per USB anstecken, er wird von selbst gefunden.');
+  console.log('  Opti-Fernbedienungen: Empfänger (ESP8266 oder ESP32) einfach per USB anstecken, er wird von selbst gefunden.');
   console.log('');
   console.log('  Beenden mit Strg+C');
 });

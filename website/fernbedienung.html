@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Opti-Fernbedienung bauen – Opti-Segelspiel</title>
-<meta name="description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend: am Beamer, gesteuert mit Handy oder Opti-Fernbedienung. Für Vereine zum Selbst-Einrichten.">
-<meta property="og:title" content="Opti-Segelspiel – Segeln lernen am Beamer">
+<meta name="description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend: am Beamer oder Fernseher, gesteuert mit Handy oder Opti-Fernbedienung. Für Vereine zum Selbst-Einrichten.">
+<meta property="og:title" content="Opti-Segelspiel – Segeln lernen am großen Bildschirm">
 <meta property="og:description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend. Jedes Kind steuert sein Boot mit Pinne und Schot.">
 <meta property="og:image" content="bilder/regatta.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M15 3v20H6z' fill='%23f5c04a'/%3E%3Cpath d='M17 7l8 16h-8z' fill='%23fff'/%3E%3Cpath d='M4 25h24l-3 4H7z' fill='%232b7fc0'/%3E%3C/svg%3E">
@@ -49,7 +49,7 @@
   <tr><td>je ca. 30 cm</td><td>Litze 0,14 mm² in Rot, Schwarz, Gelb, Grün</td><td></td></tr>
   <tr><td>1</td><td>USB-Netzteil oder freie USB-Buchse</td><td>für mehrere Optis z. B. eine Steckdosenleiste mit USB-Netzteilen</td></tr>
 </table>
-<p>Einmal für alle Optis: ein <b>Empfänger</b>, also ein ESP8266-Board (Wemos D1 mini oder NodeMCU), und ein USB-Kabel von mindestens 1 m.</p>
+<p>Einmal für alle Optis: ein <b>Empfänger</b> und ein USB-Kabel von mindestens 1 m. Als Empfänger geht ein ESP8266-Board (Wemos D1 mini, NodeMCU) oder ein ESP32-Board (z. B. ESP32 DevKit). Nehmt einfach, was ihr schon habt.</p>
 
 <h2 id="druck">3D-Druck</h2>
 <p><a class="btn blue" href="https://github.com/liamtubach-max/opti-segelspiel/releases/latest/download/Opti-Fernbedienung-3D-Dateien.zip">⬇ 3D-Dateien (STL und STEP)</a></p>
@@ -99,9 +99,15 @@ OPTI_NAMEN="Tim,Emma,Lukas" python opti_fernbedienung.py</code></pre>
 </details>
 
 <h2 id="empfaenger">Empfänger</h2>
+<p>Dasselbe Programm läuft auf ESP8266 und ESP32: <code>firmware/Opti_Empfaenger/Opti_Empfaenger.ino</code>.</p>
+<table>
+  <tr><th>Board</th><th>Arduino IDE</th></tr>
+  <tr><td>ESP8266 (Wemos D1 mini, NodeMCU)</td><td>Boardverwalter-URL <code>http://arduino.esp8266.com/stable/package_esp8266com_index.json</code> eintragen, <b>esp8266</b> installieren. Board <b>LOLIN(WEMOS) D1 R2 &amp; mini</b> oder <b>NodeMCU 1.0</b>.</td></tr>
+  <tr><td>ESP32 mit USB-Chip (z. B. DevKit)</td><td><b>esp32</b> von Espressif installieren, Board <b>ESP32 Dev Module</b>.</td></tr>
+  <tr><td>ESP32-C3 oder -S3 (USB direkt am Chip)</td><td>wie oben, passendes Board wählen, „USB CDC On Boot“: <b>Enabled</b>. Diesen Empfänger allein an den Rechner stecken, ohne Fernbedienungen daneben.</td></tr>
+</table>
 <ol>
-  <li>In der Arduino IDE die Boardverwalter-URL <code>http://arduino.esp8266.com/stable/package_esp8266com_index.json</code> eintragen und <b>esp8266</b> installieren.</li>
-  <li>Board <b>LOLIN(WEMOS) D1 R2 &amp; mini</b> oder <b>NodeMCU 1.0</b> wählen. <code>firmware/Opti_Empfaenger/Opti_Empfaenger.ino</code> hochladen.</li>
+  <li>Programm hochladen. Bleibt die LED dunkel, oben im Programm bei <code>LED_PIN</code> die Nummer der LED eintragen. Das ist nur eine Anzeige, der Empfänger geht auch ohne.</li>
   <li>Empfänger per USB an Pi oder Laptop. Leg ihn mindestens 1 m weg, USB 3 stört den Funk. Am Pi in eine schwarze USB-Buchse stecken.</li>
 </ol>
 <div class="note">Spielen zwei Vereine nah beieinander (z. B. bei einem Treffen), stellt einer von beiden einen anderen Funkkanal ein: <code>KANAL</code> oben in beiden Programmen, z. B. 6 oder 11. Er muss in allen Fernbedienungen und im Empfänger gleich sein.</div>

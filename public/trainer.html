@@ -254,7 +254,7 @@
     <h2>Opti-Fernbedienungen</h2>
     <div class="block">
       <b id="optiSt">Empfänger: –</b>
-      <span id="optiHint">Den Empfänger (ESP8266) per USB an den Laptop oder Pi stecken, er wird von selbst gefunden.</span>
+      <span id="optiHint">Den Empfänger (ESP8266 oder ESP32) per USB an den Laptop oder Pi stecken, er wird von selbst gefunden.</span>
       <div id="optiList"></div>
       <button data-a="calib" id="bCalib" class="wide" style="margin-top:8px">Alle Fernbedienungen kalibrieren</button>
       <p class="note">Fünf Schritte ohne Zeitdruck: alle Fernbedienungen in die angesagte Stellung bringen (Pinne Mitte, ganz links,
@@ -457,7 +457,7 @@
     txt($('optiHint'), oz.st === 'nolib' ? 'Im Spiel-Ordner einmal „npm install" ausführen (Internet nötig), dann neu starten.'
       : oz.st === 'quiet' ? 'Empfänger kurz abziehen und wieder einstecken. Kommt das öfter vor, das Startfenster ansehen.'
       : oz.st === 'ok' ? (ol.length ? 'Balken: Pinne (Mitte = gerade) und Schot (links = dicht).' : 'Noch kein Opti zu hören. Sind die Fernbedienungen eingesteckt?')
-      : 'Den Empfänger (ESP8266) per USB an den Laptop oder Pi stecken, er wird von selbst gefunden.');
+      : 'Den Empfänger (ESP8266 oder ESP32) per USB an den Laptop oder Pi stecken, er wird von selbst gefunden.');
     var oh = '';
     ol.forEach(function (o) {
       var p = Math.max(-1, Math.min(1, o.p)), w = Math.abs(p) * 50, l = p < 0 ? 50 - w : 50;

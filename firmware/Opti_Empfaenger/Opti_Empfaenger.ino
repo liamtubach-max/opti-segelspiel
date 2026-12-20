@@ -1,5 +1,6 @@
 /*
- * Opti-Segelspiel – Empfänger am Laptop (ESP8266, z. B. Wemos D1 mini oder NodeMCU)
+ * Opti-Segelspiel – Empfänger am Laptop oder Raspberry Pi
+ * (ESP8266, z. B. Wemos D1 mini oder NodeMCU, oder ein ESP32-Board)
  * ===================================================================================
  *
  * Einstellung (muss zu den Optis passen):
@@ -11,10 +12,15 @@ const int KANAL = 1;   // Funkkanal 1 bis 13, genauso wie KANAL in den Opti-Fern
  *  - gibt sie als Textzeilen über USB an den Laptop weiter; der Spiel-Server findet den Empfänger von selbst
  *  - schickt 4-mal pro Sekunde eine kurze "Bake" an die Optis, damit deren LED zeigt, dass der Empfänger da ist
  *
- * Arduino IDE:
+ * Arduino IDE, ESP8266:
  *  - Boardverwalter-URL: http://arduino.esp8266.com/stable/package_esp8266com_index.json
  *  - Boardverwalter: "esp8266" installieren
  *  - Board: "LOLIN(WEMOS) D1 R2 & mini" bzw. "NodeMCU 1.0 (ESP-12E Module)"
+ * Arduino IDE, ESP32 (esp32-Core 2.x oder 3.x von Espressif):
+ *  - am besten ein Board mit eigenem USB-Chip (CP2102 oder CH340), z. B. "ESP32 Dev Module"
+ *  - ESP32-C3/S3 mit USB direkt am Chip gehen auch ("USB CDC On Boot": Enabled). Dann den Empfänger allein
+ *    an den Rechner stecken: Fernbedienungen am selben Rechner würden sonst mit geprüft.
+ *  - Zeigt die LED nichts an, oben bei LED_PIN die Nummer der LED eintragen (oft 2, beim C3 SuperMini 8)"
  *  - Zum Prüfen: Seriellen Monitor auf 460800 Baud. Dort erscheinen Zeilen wie
  *        O A0B1C2D3E4F5 2048 3100 517 40211
  *    (Opti-MAC, Pinne, Schot, laufende Nummer, Empfangszeit). Danach den Monitor schließen, sonst kommt das Spiel nicht an den Port.
@@ -32,11 +38,31 @@ const int KANAL = 1;   // Funkkanal 1 bis 13, genauso wie KANAL in den Opti-Fern
  * LED (blau, auf dem ESP-Modul): blitzt kurz bei jedem empfangenen Paket.
  */
 
+#if defined(ESP32)
+#include <WiFi.h>
+#include <esp_now.h>
+#include <esp_wifi.h>
+#else
 #include <ESP8266WiFi.h>
 #include <espnow.h>
 extern "C" {
 #include <user_interface.h>
 }
+#endif
+
+// LED: Pin und ob sie bei LOW leuchtet. -1 = keine LED.
+#if defined(LED_BUILTIN)
+const int LED_PIN = LED_BUILTIN;
+#elif defined(CONFIG_IDF_TARGET_ESP32C3)
+const int LED_PIN = 8;    // ESP32-C3 SuperMini
+#else
+const int LED_PIN = -1;
+#endif
+#if defined(ESP32) && !defined(CONFIG_IDF_TARGET_ESP32C3)
+const uint8_t LED_AN = HIGH;   // die meisten ESP32-Boards
+#else
+const uint8_t LED_AN = LOW;    // ESP8266 und ESP32-C3 SuperMini
+#endif
 
 // ---------------------------------------------------------------- Funk-Pakete (müssen zur Fernbedienung passen)
 struct __attribute__((packed)) OptiPaket {
@@ -84,8 +110,8 @@ struct Bekannt {
 static const int MAX_OPTIS = 24;
 static Bekannt optis[MAX_OPTIS];
 
-static void beiEmpfang(uint8_t *mac, uint8_t *data, uint8_t len) {
-  if (len < sizeof(OptiPaket)) return;
+static void paketAblegen(const uint8_t *mac, const uint8_t *data, int len) {
+  if (!mac || len < (int)sizeof(OptiPaket)) return;
   const OptiPaket *p = (const OptiPaket *)data;
   if (memcmp(p->magic, "SVK1", 4) != 0 || p->typ != 1) return;
   uint8_t naechster = (kopf + 1) % PUFFER;
@@ -96,6 +122,14 @@ static void beiEmpfang(uint8_t *mac, uint8_t *data, uint8_t len) {
   kopf = naechster;
   letzterEmpfang = millis();
 }
+
+#if defined(ESP32) && defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+static void beiEmpfang(const esp_now_recv_info_t *info, const uint8_t *data, int len) { paketAblegen(info ? info->src_addr : NULL, data, len); }
+#elif defined(ESP32)
+static void beiEmpfang(const uint8_t *mac, const uint8_t *data, int len) { paketAblegen(mac, data, len); }
+#else
+static void beiEmpfang(uint8_t *mac, uint8_t *data, uint8_t len) { paketAblegen(mac, data, len); }
+#endif
 
 static void macHex(const uint8_t *mac, char *out) {
   static const char H[] = "0123456789ABCDEF";
@@ -154,27 +188,43 @@ static int aktiveOptis() {
 
 void setup() {
   Serial.begin(460800);
-  pinMode(LED_BUILTIN, OUTPUT);
-  digitalWrite(LED_BUILTIN, HIGH);   // aus
+  if (LED_PIN >= 0) { pinMode(LED_PIN, OUTPUT); digitalWrite(LED_PIN, !LED_AN); }   // aus
 
   // nie mit einem WLAN verbinden oder danach suchen (falls auf dem ESP8266 noch Zugangsdaten von einem
   // früheren Programm gespeichert sind): beim Suchen wechselt der Funk den Kanal und verpasst Pakete
   WiFi.persistent(false);
+#if !defined(ESP32)
   wifi_station_set_auto_connect(false);
+#endif
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(false);
   WiFi.disconnect();
+#if defined(ESP32)
+  esp_wifi_set_ps(WIFI_PS_NONE);        // Funk nie schlafen legen, sonst kommen Pakete verspätet oder gar nicht
+  esp_wifi_set_channel(KANAL, WIFI_SECOND_CHAN_NONE);
+#else
   WiFi.setSleepMode(WIFI_NONE_SLEEP);   // Funk nie schlafen legen, sonst kommen Pakete verspätet oder gar nicht
   wifi_set_channel(KANAL);
+#endif
 
   if (esp_now_init() != 0) {
     Serial.println("#FEHLER ESP-NOW startet nicht, Neustart");
     delay(2000);
     ESP.restart();
   }
+#if defined(ESP32)
+  esp_now_register_recv_cb(beiEmpfang);
+  esp_now_peer_info_t peer = {};
+  memcpy(peer.peer_addr, BROADCAST, 6);
+  peer.channel = KANAL;
+  peer.ifidx = WIFI_IF_STA;
+  peer.encrypt = false;
+  esp_now_add_peer(&peer);
+#else
   esp_now_set_self_role(ESP_NOW_ROLE_COMBO);
   esp_now_register_recv_cb(beiEmpfang);
   esp_now_add_peer(BROADCAST, ESP_NOW_ROLE_COMBO, KANAL, NULL, 0);
+#endif
 
   Serial.println();
   Serial.print("#SVK-EMPFAENGER 1 kanal=");
@@ -246,6 +296,6 @@ void loop() {
   }
 
   // LED blitzt bei Empfang
-  digitalWrite(LED_BUILTIN, (jetzt - letzterEmpfang) < 30 ? LOW : HIGH);
+  if (LED_PIN >= 0) digitalWrite(LED_PIN, (jetzt - letzterEmpfang) < 30 ? LED_AN : !LED_AN);
   delay(1);
 }
