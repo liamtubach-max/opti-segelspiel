@@ -114,7 +114,7 @@ lid = lid.union(cq.Workplane("XY", origin=(1.5, 0, z_pcb_top + USB_H - PRESS)).r
 # Niederhalter auf dem Blechgehäuse
 lid = lid.union(cq.Workplane("XY", origin=(PCB_L - SHIELD_X_FROM_REAR, 0, z_top_comp - PRESS)).circle(2.5)
                 .extrude(z_split - z_top_comp + PRESS + 0.1))
-# LED-Fenster: entfällt (v3, Wunsch Liam)
+# LED-Fenster: entfällt (v3, Wunsch Trainer)
 
 # Beschriftung als Einleger im Deckel (wie die Namen auf den Optis: eigener Körper, eigene Farbe, 0,6 mm tief).
 # Lesbar von der Längsseite, USB-Buchse links. Text hier ändern:

@@ -289,7 +289,7 @@ der gerade noch gesteuert hat.
   wird. Drückt die Pinne seitlich auf die Poti-Achse, kann auch das den Schleifer abheben.
 - Empfänger wird gefunden, hört aber keinen Opti (LED blinkt nicht, „0 Optis"), obwohl er am Steckernetzteil
   funktioniert: Er liegt zu nah am Laptop oder an einem USB-Dongle/Hub. USB 3 stört das 2,4-GHz-Funkband.
-  Empfänger per Kabel mindestens ca. 1 m weglegen (am Laptop von Liam hat das gereicht).
+  Empfänger per Kabel mindestens ca. 1 m weglegen (an einem Laptop hat das gereicht).
 - Protokolle im Spiel-Ordner (werden bei jedem Start neu angelegt, der vorige Start bleibt als `…-vorher`):
   `opti-diagnose.txt` (jede Sekunde Funk, Lücken, Bildrate, Schwankung) und `opti-rohwerte.csv` (jedes Paket
   mit Zeit und Werten, lässt sich in Excel öffnen; die ersten rund 15 Minuten).

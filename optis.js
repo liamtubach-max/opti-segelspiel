@@ -549,7 +549,7 @@ function createOptis(hooks) {
     };
 
     // Ein Port, der gerade erst aufgetaucht ist (Empfänger eingesteckt, während das Spiel läuft), wird erst beim
-    // nächsten Durchgang geöffnet (3 s später): dann ist der ESP sicher fertig gestartet (27.11.2026, Liam: „es geht
+    // nächsten Durchgang geöffnet (3 s später): dann ist der ESP sicher fertig gestartet (27.11.2026, Trainer: „es geht
     // nur nicht, wenn das Spiel schon läuft"). Ports, die beim Spielstart schon da sind, werden sofort geöffnet.
     let seen = null;
     async function scan() {

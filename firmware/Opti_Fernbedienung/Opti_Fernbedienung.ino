@@ -185,7 +185,7 @@ static void empfaengerUebernehmen() {
 
 // ---------------------------------------------------------------- Messen
 const uint32_t MESS_MS      = 5;    // alle 5 ms messen
-// Kleinster Abstand zwischen zwei Paketen. 17.12.2026 (Liam: „wenn alle ihre Pinne schnell bewegt haben, kam es
+// Kleinster Abstand zwischen zwei Paketen. 17.12.2026 (Trainer: „wenn alle ihre Pinne schnell bewegt haben, kam es
 // manchmal zu Problemen“): vorher 20 ms. Ein Paket belegt den Funkkanal mit 1 Mbit/s samt Bestätigung gut 1,1 ms; bei
 // 10 Optis mit 50 Paketen war er damit zu über der Hälfte voll (mit den Wartezeiten dazwischen rund 70 %), und jede
 // Wiederholung machte es schlimmer. Mit 30 Paketen sind es rund 40 %.
