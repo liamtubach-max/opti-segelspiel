@@ -74,6 +74,8 @@
       marks: [{ x: 800, y: 170, l: 'Luv' }, { x: 800, y: 730, l: 'Lee' }],
     },
     sammeln: { name: 'Bojen sammeln', info: 'Wer zuerst an der Boje ist, bekommt den Punkt', marks: [] },
+    malen: { name: 'Kielwasser malen', info: 'Über einen Punkt fahren und zum nächsten segeln. Zusammen malt ihr die Form', marks: [] },
+    licht: { name: 'Leuchtfeuer', info: 'Rundet die dunklen Tonnen, dann leuchten sie. Bringt die ganze Bucht zum Leuchten', marks: [] },
     fangen: { name: 'Fangen', info: 'Die Jäger sind etwas schneller. Wer gefangen wird, jagt weiter', marks: [] },
     folgen: { name: 'Dem Lotsen nach', info: 'Bleibt im Kielwasser des Lotsen, das gibt Punkte', marks: [] },
     ausweichen: { name: 'Ausweichen', info: 'Zwei Boote begegnen sich. Wer muss ausweichen?', marks: [] },
@@ -97,7 +99,9 @@
   };
   var GROUPS = [
     { n: 'Grundlagen', m: ['frei', 'halbwind', 'kreuzen', 'aufschiessen'] },
-    { n: 'Spiele', m: ['sammeln', 'ballon', 'fangen', 'folgen', 'hafen'] }, // 'pirat' vorerst ausgeblendet
+    // 20.12.2026 (Liam): Ballonjagd raus aus dem Menü, dafür Kielwasser malen und Leuchtfeuer. Der Code der Ballonjagd
+    // bleibt (mit ?mode=ballon weiter erreichbar), falls es dazu noch eine Idee gibt. 'pirat' vorerst ausgeblendet.
+    { n: 'Spiele', m: ['sammeln', 'malen', 'licht', 'fangen', 'folgen', 'hafen'] },
     { n: 'Regeln und Regatta', m: ['ausweichen', 'regatta', 'dreieck'] },
   ];
   var MODE_ORDER = [];
@@ -173,7 +177,7 @@
     mode: 'frei',
     help: { cone: true, trim: 2, tracks: false, lay: false }, // trim: 0 aus, 1 Farbskala, 2 Text
     teams: false, penalties: false, dirtyAir: false,
-    hunters: 1, coinN: 1, coins: [], encEasy: true, encInner: true, easyTack: true, course: 'dreieck', botLevel: 1, boatClass: 'opti',
+    hunters: 1, coinN: 1, coins: [], art: null, artShape: 0, lights: [], lightRound: 0, lightsOut: true, lightAll: null, encEasy: true, encInner: true, easyTack: true, course: 'dreieck', botLevel: 1, boatClass: 'opti',
     t: 0,
     coin: null,
     race: { phase: 'idle', t: 0, lastBeep: 99, results: [] },
@@ -323,6 +327,7 @@
     b.penalty = false; b.pen = null; b.turnAcc = 0; b.hitCd = 0; b.markCd = 0; b.markHits = null; b.wpLeg = -1;
     b.balloons = 3; b.coverBy = null; b.coverT = 0; b.safeUntil = 0; b.coveredBy = null;
     b.tooFast = false; b.frozen = 0; b.safeT = 0; b.bumpCd = 0; b.hw = 0; b.wpA = 0;
+    b.artFrom = -1; b.artTr = []; b.artOk = null; b.artGoal = -1; b.lightGoal = -1;
   }
   function addBoat(id, name, kind) {
     var col = freeColor();
@@ -375,6 +380,9 @@
     state.coins = [];
     state.pirate = state.mode === 'pirat' ? { x: W.w / 2, y: 80, hdg: Math.PI, wait: 4 } : null;
     if (state.mode === 'sammeln') fillCoins();
+    state.art = null; state.lights = []; state.lightAll = null;
+    if (state.mode === 'malen') newArt();
+    if (state.mode === 'licht') newLights();
     if (state.mode === 'fangen') fixHunters(true);
     if (state.mode === 'folgen' && state.boats.has('leader')) {
       var L = state.boats.get('leader'); L.x = W.w / 2; L.y = W.h / 2;
@@ -401,6 +409,162 @@
   function fillCoins() {
     while (state.coins.length > state.coinN) state.coins.pop();
     while (state.coins.length < state.coinN) state.coins.push(newCoin());
+  }
+
+  // ------------------------------------------------------------------ Kielwasser malen (20.12.2026, Idee mit Liam)
+  // Auf dem Wasser liegt eine Form aus Punkten und Linien. Jedes Kind verbindet immer zwei Punkte: Die Linie startet,
+  // wenn das Boot über einen Punkt fährt, und ist fertig, wenn es am Nachbarpunkt ankommt und dabei nah an der Linie
+  // geblieben ist. Die Spur bleibt in der Bootsfarbe stehen. Linien gegen den Wind haben einen breiteren Streifen,
+  // damit man kreuzen kann. Sind alle Linien fertig, leuchtet die Form kurz auf und die nächste kommt.
+  // p: Punkte (x nach rechts, y nach unten, Radius 1), e: Linien als Paare von Punkten
+  var ART = [
+    { n: 'Stern', p: [0, 1, 2, 3, 4].map(function (i) { var a = (-90 + i * 72) * D; return [Math.cos(a), Math.sin(a) + 0.1]; }),
+      e: [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]] },
+    { n: 'Dreieck', p: [[0, -0.9], [0.95, 0.75], [-0.95, 0.75]], e: [[0, 1], [1, 2], [2, 0]] },
+    { n: 'Raute', p: [[0, -1], [0.8, 0], [0, 1], [-0.8, 0]], e: [[0, 1], [1, 2], [2, 3], [3, 0]] },
+    { n: 'Haus vom Nikolaus', p: [[-0.65, 0.95], [0.65, 0.95], [0.65, -0.05], [0, -0.95], [-0.65, -0.05]],
+      e: [[0, 1], [1, 2], [2, 4], [4, 0], [0, 2], [1, 4], [2, 3], [3, 4]] },
+  ];
+  var ART_HIT = 46; // so nah muss das Boot an einen Punkt
+  function newArt() {
+    var S = ART[state.artShape % ART.length], cx = (W.w - 300) / 2 + 20, cy = W.h / 2 + 40, R = 360 * K;
+    state.art = { k: state.artShape % ART.length, n: S.n, e: S.e,
+      pts: S.p.map(function (q) { return { x: cx + q[0] * R, y: cy + q[1] * R }; }),
+      done: S.e.map(function () { return null; }), lines: [], allT: null };
+    state.boats.forEach(function (b) { b.artFrom = -1; b.artTr = []; b.artGoal = -1; });
+  }
+  function artEdge(i, j) {
+    var E = state.art.e;
+    for (var k = 0; k < E.length; k++) if ((E[k][0] === i && E[k][1] === j) || (E[k][0] === j && E[k][1] === i)) return k;
+    return -1;
+  }
+  function artOpen(i) { // offene Linien an Punkt i
+    var A = state.art, l = [];
+    A.e.forEach(function (e, k) { if (!A.done[k] && (e[0] === i || e[1] === i)) l.push(k); });
+    return l;
+  }
+  // Breite des Streifens um die Linie (so weit darf die Spur daneben liegen). Gegen den Wind breiter (Kreuzen).
+  function artWidth(f, q) {
+    var up = Math.abs(wrap(Math.atan2(q.x - f.x, -(q.y - f.y)) - state.wind.dir)) < 50 * D;
+    return (up ? 150 : 75) * BS;
+  }
+  function artStart(b, i) {
+    var open = artOpen(i);
+    b.artTr = [{ x: state.art.pts[i].x, y: state.art.pts[i].y }]; b.artGoal = -1;
+    if (!open.length) { b.artFrom = -1; b.artTr = []; b.status = 'Hier ist alles fertig. Anderer Punkt'; return; }
+    b.artFrom = i; b.artOk = {};
+    open.forEach(function (k) { b.artOk[k] = true; });
+  }
+  function artTask(b) {
+    var A = state.art;
+    if (!A || A.allT != null) { b.status = A ? 'Geschafft!' : ''; return; }
+    if (b.penalty) { b.artFrom = -1; b.artTr = []; return; }
+    var P = A.pts, near = -1, i;
+    for (i = 0; i < P.length; i++) if (dist(b, P[i]) < ART_HIT * BS) near = i;
+    if (b.artFrom < 0) {
+      if (near >= 0) artStart(b, near);
+      if (b.artFrom < 0) { if (near < 0) b.status = 'Über einen Punkt fahren'; return; }
+    }
+    var tr = b.artTr, last = tr[tr.length - 1];
+    if (!last || dist(b, last) > 10) tr.push({ x: b.x, y: b.y });
+    if (tr.length > 1500) tr.splice(1, 1);
+    var f = P[b.artFrom], any = false;
+    A.e.forEach(function (e, k) {
+      if (!b.artOk[k] || A.done[k]) { b.artOk[k] = false; return; }
+      var q = P[e[0] === b.artFrom ? e[1] : e[0]], dx = q.x - f.x, dy = q.y - f.y, L = Math.sqrt(dx * dx + dy * dy);
+      var t = ((b.x - f.x) * dx + (b.y - f.y) * dy) / (L * L), off = Math.abs((b.x - f.x) * dy - (b.y - f.y) * dx) / L;
+      if (t < -0.25 || t > 1.25 || off > artWidth(f, q)) b.artOk[k] = false; else any = true;
+    });
+    if (near >= 0 && near !== b.artFrom) {
+      var k = artEdge(b.artFrom, near);
+      if (k >= 0 && b.artOk[k] && !A.done[k]) {
+        A.done[k] = b.color;
+        A.lines.push({ c: b.color, pts: tr.concat([{ x: P[near].x, y: P[near].y }]) });
+        addPoints(b, 1); flash(P[near].x, P[near].y, b.color); ding();
+        if (A.done.every(function (d) { return d; })) { A.allT = state.t; P.forEach(function (q) { flash(q.x, q.y, '#ffffff'); }); }
+      }
+      if (A.allT == null) artStart(b, near);
+      return;
+    }
+    if (!any && dist(b, f) > ART_HIT * BS * 1.5) {
+      b.artFrom = -1; b.artTr = []; b.status = 'Zu weit weg. Neu über einen Punkt';
+      buzz(b, [60, 60]); return;
+    }
+    b.status = 'Zum nächsten Punkt';
+  }
+  function artTick() {
+    var A = state.art;
+    if (A && A.allT != null && state.t - A.allT > 5) { state.artShape = (A.k + 1) % ART.length; newArt(); }
+  }
+  function artGoal(b) {
+    var A = state.art;
+    if (!A || A.allT != null) return null;
+    var P = A.pts;
+    if (b.artFrom < 0) { // nächster Punkt, an dem noch etwas offen ist
+      var bd = 1e9, g = null;
+      P.forEach(function (q, i) { var d = dist(b, q); if (artOpen(i).length && d < bd) { bd = d; g = q; } });
+      return g;
+    }
+    var k = b.artGoal >= 0 ? artEdge(b.artFrom, b.artGoal) : -1;
+    if (k < 0 || !b.artOk[k] || A.done[k]) {
+      var ok = artOpen(b.artFrom).filter(function (kk) { return b.artOk[kk]; });
+      if (!ok.length) return P[b.artFrom];
+      var e = A.e[ok[Math.floor(Math.random() * ok.length)]];
+      b.artGoal = e[0] === b.artFrom ? e[1] : e[0];
+    }
+    return P[b.artGoal];
+  }
+
+  // ------------------------------------------------------------------ Leuchtfeuer (20.12.2026, Idee mit Liam)
+  // Es ist Abend, 8 dunkle Tonnen liegen verteilt. Wer eine ganz rundet (Richtung egal, wie bei Kreuzen), bringt sie
+  // zum Leuchten und bekommt einen Punkt. Leuchten alle, wird die Bucht kurz hell und es geht mit neuen Tonnen weiter.
+  // lightsOut (Trainer-Menü, an): Eine Tonne geht nach 60 s wieder aus, die Gruppe muss dranbleiben.
+  var LIGHT_N = 8, LIGHT_ON = 60;
+  function newLights() {
+    var cx = (W.w - 300) / 2, cy = W.h / 2, l = [];
+    for (var n = 0; n < LIGHT_N; n++) {
+      var c = null;
+      for (var tries = 0; tries < 60; tries++) {
+        c = { x: 170 + Math.random() * (W.w - 640), y: 160 + Math.random() * (W.h - 300) };
+        var ok = true;
+        l.concat(state.boats.size ? Array.from(state.boats.values()) : []).forEach(function (o) { if (dist(o, c) < (o.on != null ? 250 : 90)) ok = false; });
+        if (ok) break;
+      }
+      var dx = c.x - cx, dy = c.y - cy, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 60) { dx = 0; dy = -1; d = 1; }
+      c.ox = dx / d; c.oy = dy / d; c.on = false; c.t = 0; c.c = null; c.l = '';
+      l.push(c);
+    }
+    state.lights = l; state.lightAll = null; state.lightRound++;
+    state.boats.forEach(function (b) { b.lightGoal = -1; });
+  }
+  function lightTask(b) {
+    if (state.lightAll != null) { b.status = 'Die Bucht leuchtet!'; return; }
+    b.status = 'Zu einer dunklen Tonne';
+    if (b.penalty) return;
+    state.lights.forEach(function (L) {
+      if (L.on) return;
+      if (dist(b, L) < 130) b.status = 'Um die Tonne herum!';
+      if (rounded(b, L, 0)) { L.on = true; L.t = state.t; L.c = b.color; addPoints(b, 1); flash(L.x, L.y, '#ffd166'); ding(); }
+    });
+  }
+  function lightTick() {
+    if (state.lightAll != null) { if (state.t - state.lightAll > 6) newLights(); return; }
+    state.lights.forEach(function (L) {
+      if (L.on && state.lightsOut && state.t - L.t > LIGHT_ON) { L.on = false; flash(L.x, L.y, '#8899aa'); }
+    });
+    if (state.lights.length && state.lights.every(function (L) { return L.on; })) { state.lightAll = state.t; ding(); }
+  }
+  function lightGoal(b) {
+    if (state.lightAll != null || !state.lights.length) return null;
+    var L = state.lights[b.lightGoal];
+    if (!L || L.on) {
+      var bd = 1e9; b.lightGoal = -1;
+      state.lights.forEach(function (q, i) { var d = dist(b, q) * (0.8 + Math.random() * 0.4); if (!q.on && d < bd) { bd = d; b.lightGoal = i; } });
+      L = state.lights[b.lightGoal];
+      if (!L) return null;
+    }
+    return roundGoal(b, L, 0, 'licht' + state.lightRound + '_' + b.lightGoal);
   }
 
   // ------------------------------------------------------------------ Netzwerk
@@ -473,7 +637,7 @@
   var trainerCount = 0;
   var REMOTE_OK = { pause: 1, reset: 1, race: 1, windL: 1, windR: 1, windDown: 1, windUp: 1, gust: 1, autoGust: 1, autoShift: 1,
     hCone: 1, hHints: 1, hTracks: 1, hLay: 1, calib: 1, calNext: 1, calBack: 1, clearTracks: 1, qr: 1, sound: 1, bot: 1, noBots: 1, teams: 1, penalty: 1, dirty: 1, replay: 1, zero: 1,
-    hunterUp: 1, hunterDown: 1, coinUp: 1, coinDown: 1, encEasy: 1, encInner: 1, tack: 1, course: 1, botLvl: 1, boatClass: 1 };
+    hunterUp: 1, hunterDown: 1, coinUp: 1, coinDown: 1, artNext: 1, artReset: 1, lightsOut: 1, encEasy: 1, encInner: 1, tack: 1, course: 1, botLvl: 1, boatClass: 1 };
   function remoteCmd(m) {
     start();
     var b = state.boats.get(m.id);
@@ -511,7 +675,7 @@
       wind: { dir: Math.round(state.wind.dir / D), speed: state.wind.speed }, auto: state.autoGusts, shift: state.autoShift,
       help: state.help, qr: state.showQr, ton: { v: ton.v, aus: ton.aus ? 1 : 0 }, race: state.race.phase, raceT: Math.round(state.race.t), boats: boats,
       isRace: isRace(), course: COURSES[state.course].n, courseKey: state.course, courses: COURSE_ORDER.map(function (k) { return { k: k, n: COURSES[k].n }; }),
-      botLvl: BOT_LV[state.botLevel], botLevel: state.botLevel, modeInfo: MODES[state.mode].info, tack: state.easyTack, teams: state.teams, pen: state.penalties, dirty: state.dirtyAir, hunters: state.hunters, coinN: state.coinN, easy: state.encEasy, inner: state.encInner, replay: !!state.replay,
+      botLvl: BOT_LV[state.botLevel], botLevel: state.botLevel, modeInfo: MODES[state.mode].info, tack: state.easyTack, teams: state.teams, pen: state.penalties, dirty: state.dirtyAir, hunters: state.hunters, coinN: state.coinN, art: ART[state.artShape % ART.length].n, lightsOut: state.lightsOut, easy: state.encEasy, inner: state.encInner, replay: !!state.replay,
       optis: state.optis || null, cal: calInfo(), boatClass: state.boatClass, bild: spielStat.info, addr: joinInfo.trainer || '',
     });
   }
@@ -748,6 +912,8 @@
       var bd = 1e9;
       state.coins.forEach(function (c) { var d = dist(b, c); if (d < bd) { bd = d; goal = c; } });
     }
+    else if (state.mode === 'malen') goal = artGoal(b);
+    else if (state.mode === 'licht') goal = lightGoal(b);
     else if (state.mode === 'folgen' && !b.leader) goal = state.boats.get('leader');
     else if (state.mode === 'ballon') {
       var fd = 1e9, cd = 1e9, prey = null;
@@ -880,6 +1046,7 @@
   // ------------------------------------------------------------------ Tonne berührt (Wettfahrtregel 31): ein Strafkringel
   function touchMarks(b) {
     if (state.mode === 'sammeln' || state.mode === 'aufschiessen') return []; // dort ist das Anfahren der Tonne die Aufgabe
+    if (state.mode === 'licht') return state.lights.slice();
     var l = MODES[state.mode].marks.slice();
     if (isRace()) {
       // Start- und Zielbojen sind nur beim Starten bzw. Durchs-Ziel-Fahren Bahnmarken; dazwischen darf man
@@ -905,6 +1072,7 @@
   function solidMarks(b) {
     if (isRace() && b.finish != null) return []; // im Ziel ist das Boot ausgeblendet und stößt nirgends mehr an
     if (state.mode === 'sammeln') return state.coins;
+    if (state.mode === 'licht') return state.lights;
     if (state.mode === 'ausweichen') return state.enc.mark ? [state.enc.mark] : [];
     var l = MODES[state.mode].marks;
     if (!isRace()) return l;
@@ -1358,7 +1526,9 @@
         addPoints(b, 1); b.next = (b.next + 1) % m.marks.length;
         flash(mk.x, mk.y, b.color); ding();
       }
-    } else if (state.mode === 'sammeln') {
+    } else if (state.mode === 'malen') artTask(b);
+    else if (state.mode === 'licht') lightTask(b);
+    else if (state.mode === 'sammeln') {
       for (var ci = 0; ci < state.coins.length; ci++) {
         var co = state.coins[ci];
         if (reached(b, co) && addPoints(b, 1)) { flash(co.x, co.y, b.color); ding(); state.coins[ci] = newCoin(); break; }
@@ -1750,6 +1920,8 @@
     if (state.mode === 'fangen') updateFangen();
     if (state.mode === 'ballon') updateBallon(dt);
     if (state.mode === 'pirat') updatePirat(dt);
+    if (state.mode === 'malen') artTick();
+    if (state.mode === 'licht') lightTick();
 
     for (var s = 0; s < streaks.length; s++) {
       var k = streaks[s], sp = 30 + state.wind.speed * 5, kd = windDirAt(k.x, k.y);
@@ -2155,6 +2327,89 @@
       ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(-r * 0.3, -r * 0.35, r * 0.22, r * 0.3, -0.5, 0, 7); ctx.fill();
     });
   }
+  // Kielwasser malen: Form gestrichelt, fertige Linien als Spur in der Bootsfarbe, laufende Spuren, Punkte
+  function polyline(pts, x, y) {
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    if (x != null) ctx.lineTo(x, y);
+    ctx.stroke();
+  }
+  function drawArt(list) {
+    var A = state.art;
+    if (!A) return;
+    var P = A.pts, glow = A.allT != null ? 0.5 + 0.5 * Math.sin((state.t - A.allT) * 6) : 0;
+    ctx.fillStyle = 'rgba(255,255,255,.45)';
+    A.e.forEach(function (e, k) { if (!A.done[k]) dashLine(P[e[0]].x, P[e[0]].y, P[e[1]].x, P[e[1]].y, 16, 12, 4); });
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (glow) { ctx.globalAlpha = 0.35 * glow; ctx.strokeStyle = '#fff'; ctx.lineWidth = 22; A.lines.forEach(function (l) { polyline(l.pts); }); }
+    ctx.globalAlpha = 0.95; ctx.lineWidth = 7;
+    A.lines.forEach(function (l) { ctx.strokeStyle = l.c; polyline(l.pts); });
+    ctx.globalAlpha = 0.7; ctx.lineWidth = 6;
+    list.forEach(function (b) { if (b.artFrom >= 0 && b.artTr && b.artTr.length) { ctx.strokeStyle = b.color; polyline(b.artTr, b.x, b.y); } });
+    ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+    list.forEach(function (b) { // Startpunkt der laufenden Linie im Ring der Bootsfarbe
+      if (b.artFrom < 0 || !P[b.artFrom]) return;
+      ctx.strokeStyle = b.color; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(P[b.artFrom].x, P[b.artFrom].y, 22, 0, 7); ctx.stroke();
+    });
+    P.forEach(function (q) {
+      ctx.fillStyle = glow ? 'rgba(255,255,255,' + (0.4 + 0.5 * glow) + ')' : 'rgba(255,255,255,.3)';
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(q.x, q.y, 12, 0, 7); ctx.fill(); ctx.stroke();
+    });
+  }
+  // Leuchtfeuer: dunkles Wasser, Lichtschein um leuchtende Tonnen, kleine Laterne an jedem Boot.
+  // Der Lichtschein ist ein einmal gemaltes Bild (radialer Verlauf), das nur noch aufgesetzt wird (Pi).
+  var glowImg = null;
+  function glowSprite() {
+    if (glowImg) return glowImg;
+    var L = layer(256, 256), g = L.x.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, 'rgba(255,214,120,.9)'); g.addColorStop(0.25, 'rgba(255,190,90,.45)'); g.addColorStop(1, 'rgba(255,170,60,0)');
+    L.x.fillStyle = g; L.x.fillRect(0, 0, 256, 256);
+    return (glowImg = L.c);
+  }
+  function drawNight(list) {
+    var a = 0.6;
+    if (state.lightAll != null) a = 0.6 - 0.45 * Math.min(1, (state.t - state.lightAll) / 1.2) * (state.t - state.lightAll < 5 ? 1 : 1 - (state.t - state.lightAll - 5));
+    ctx.fillStyle = 'rgba(4,10,30,' + a.toFixed(3) + ')'; ctx.fillRect(0, 0, W.w, W.h);
+    var G = glowSprite();
+    ctx.globalCompositeOperation = 'lighter';
+    state.lights.forEach(function (L) {
+      if (!L.on) return;
+      var left = LIGHT_ON - (state.t - L.t), al = state.lightsOut && left < 10 ? 0.55 + 0.45 * Math.cos(state.t * (12 - left)) : 1;
+      ctx.globalAlpha = al; ctx.drawImage(G, L.x - 130, L.y - 130, 260, 260);
+    });
+    ctx.globalAlpha = 0.28;
+    list.forEach(function (b) { if (!b.parked) ctx.drawImage(G, b.x - 45, b.y - 45, 90, 90); });
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+  function drawLights() {
+    state.lights.forEach(function (L) {
+      if (L.on) {
+        drawBuoy(L.x, L.y, '', '#ffd166');
+        ctx.strokeStyle = 'rgba(255,225,140,.7)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(L.x, L.y, 32, 0, 7); ctx.stroke();
+      } else {
+        drawBuoy(L.x, L.y, '', '#56627a');
+        ctx.strokeStyle = 'rgba(200,212,235,.55)'; ctx.lineWidth = 2.5;
+        for (var a = 0; a < 12; a++) { ctx.beginPath(); ctx.arc(L.x, L.y, 32, a * 0.5236, a * 0.5236 + 0.26); ctx.stroke(); }
+      }
+    });
+  }
+  // Fortschritt unten in der Mitte (Kielwasser malen, Leuchtfeuer)
+  function drawProgress(cw, fieldH) {
+    var t = '', col = '#fff';
+    if (state.mode === 'malen' && state.art) {
+      var A = state.art, n = A.done.filter(function (d) { return d; }).length;
+      t = A.allT != null ? 'Geschafft! Gleich kommt: ' + ART[(A.k + 1) % ART.length].n : A.n + ': ' + n + ' von ' + A.e.length + ' Linien fertig';
+    } else if (state.mode === 'licht' && state.lights.length) {
+      var on = state.lights.filter(function (L) { return L.on; }).length;
+      t = state.lightAll != null ? 'Die ganze Bucht leuchtet!' : on + ' von ' + state.lights.length + ' Tonnen leuchten'; col = '#ffd98a';
+    }
+    if (!t) return;
+    ctx.font = '700 26' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var w = ctx.measureText(t).width + 48;
+    box((cw - w) / 2, fieldH - 74, w, 50, 25, 'rgba(8,24,42,.85)');
+    ctx.fillStyle = col; ctx.fillText(t, cw / 2, fieldH - 49);
+  }
   function drawBuoy(x, y, label, col) {
     still('tonne' + (col || ''), x, y, 20, true, function () {
       ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(3, 4, 14, 0, 7); ctx.fill();
@@ -2335,6 +2590,7 @@
     else if (m.round) m.marks.forEach(drawRoundArc);
     m.marks.forEach(function (mk) { drawBuoy(mk.x, mk.y, mk.l); });
     (state.coins || []).forEach(function (c) { drawBuoy(c.x, c.y, '', '#ffe066'); });
+    if (state.mode === 'licht') drawLights();
     if (m.seq || m.dots) {
       var cnt = m.marks.map(function () { return 0; });
       state.boats.forEach(function (b) {
@@ -2618,6 +2874,7 @@
       y += 32;
     }
 
+    drawProgress(cw, fieldH);
     var r = state.race, E = state.enc;
     if (isRace()) {
       if (r.phase === 'count') {
@@ -2784,6 +3041,8 @@
     ctx.save();
     ctx.translate(view.ox, view.oy); ctx.scale(view.s, view.s);
     ctx.beginPath(); ctx.rect(0, 0, W.w, W.h); ctx.clip();
+    if (state.mode === 'licht' && !rp) drawNight(list);
+    if (state.mode === 'malen' && !rp) drawArt(list);
     if (state.help.tracks || rp) drawTraces(list, !!rp);
     else { trace = null; list.forEach(drawTrack); }
     drawMarks();
@@ -3087,6 +3346,10 @@
     $('btnClass').textContent = 'Boote: ' + HULL.pl;
     $('lblHunters').textContent = 'Jäger: ' + state.hunters;
     $('rowCoins').hidden = state.mode !== 'sammeln';
+    $('rowArt').hidden = state.mode !== 'malen';
+    $('lblArt').textContent = 'Form: ' + ART[state.artShape % ART.length].n;
+    $('rowLight').hidden = state.mode !== 'licht';
+    toggle('btnLightsOut', state.lightsOut);
     $('lblCoins').textContent = 'Tonnen: ' + state.coinN;
     toggle('btnEasy', state.encEasy);
     toggle('btnInner', state.encInner);
@@ -3128,6 +3391,9 @@
     },
     replay: function () { state.replay = state.replay ? null : rec.length > 10 ? { f: 0 } : null; },
     zero: function () { savedTotals = {}; state.boats.forEach(function (b) { b.total = 0; b.score = 0; }); saveTotals(); },
+    artNext: function () { state.artShape = (state.artShape + 1) % ART.length; if (state.mode === 'malen') newArt(); },
+    artReset: function () { if (state.mode === 'malen') newArt(); },
+    lightsOut: function () { state.lightsOut = !state.lightsOut; if (state.mode === 'licht') state.lights.forEach(function (L) { L.t = state.t; }); },
     coinUp: function () { state.coinN = Math.min(6, state.coinN + 1); if (state.mode === 'sammeln') fillCoins(); },
     coinDown: function () { state.coinN = Math.max(1, state.coinN - 1); if (state.mode === 'sammeln') fillCoins(); },
     hunterUp: function () { state.hunters = Math.min(5, state.hunters + 1); if (state.mode === 'fangen') fixHunters(false); },

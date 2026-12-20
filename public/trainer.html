@@ -154,6 +154,15 @@
       <div id="optCoins" class="num" hidden>
         <button data-a="coinDown" aria-label="weniger">−</button><output id="lblCoins">Tonnen: 1</output><button data-a="coinUp" aria-label="mehr">+</button>
       </div>
+      <div id="optArt" hidden>
+        <div class="row"><button data-a="artNext" id="bArt">Form: Stern</button><button data-a="artReset">Form neu</button></div>
+        <p class="note">Jedes Kind fährt über einen Punkt und segelt zum Nachbarpunkt. Ist die Form fertig, kommt die nächste.</p>
+      </div>
+      <div id="optLight" hidden>
+        <div class="sw" data-a="lightsOut" id="swLightsOut" style="margin:0;background:#0d2a45">
+          <div class="t"><b>Tonnen gehen wieder aus</b><span>Eine leuchtende Tonne geht nach 60 s aus. Die Gruppe muss dranbleiben.</span></div><div class="tog"></div>
+        </div>
+      </div>
       <div id="optHunters" class="num" hidden>
         <button data-a="hunterDown" aria-label="weniger">−</button><output id="lblHunters">Jäger: 1</output><button data-a="hunterUp" aria-label="mehr">+</button>
       </div>
@@ -410,8 +419,8 @@
     txt($('bRace'), s.race === 'count' ? 'Start in ' + s.raceT + ' s (neu starten)' : s.race === 'idle' ? 'Startsignal (30 s)' : 'Neues Startsignal (30 s)');
 
     // Einstellungen zur laufenden Übung
-    var opt = { dreieck: 'optCourse', sammeln: 'optCoins', fangen: 'optHunters', ausweichen: 'optEnc' }[s.mode];
-    ['optCourse', 'optCoins', 'optHunters', 'optEnc'].forEach(function (id) { hid($(id), id !== opt); });
+    var opt = { dreieck: 'optCourse', sammeln: 'optCoins', malen: 'optArt', licht: 'optLight', fangen: 'optHunters', ausweichen: 'optEnc' }[s.mode];
+    ['optCourse', 'optCoins', 'optArt', 'optLight', 'optHunters', 'optEnc'].forEach(function (id) { hid($(id), id !== opt); });
     hid($('modeOpts'), !opt);
     txt($('optTitle'), 'Einstellung für ' + cur);
     var ck = (s.courses || []).map(function (c) { return c.k; }).join();
@@ -425,6 +434,8 @@
     }
     seg('courses', s.courseKey);
     txt($('lblCoins'), 'Tonnen: ' + s.coinN);
+    txt($('bArt'), 'Form: ' + (s.art || ''));
+    on('swLightsOut', s.lightsOut);
     txt($('lblHunters'), 'Jäger: ' + s.hunters);
     on('swEasy', s.easy);
     on('swInner', s.inner);

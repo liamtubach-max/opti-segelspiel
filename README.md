@@ -67,6 +67,13 @@ stärker – und der Bug rutscht zur Seite weg, damit niemand hängen bleibt. Da
 - **Halbwind-Pendeln**: abwechselnd um Boje A und um Boje B herum. Der Bogen zeigt, wo man außen herum muss, die Richtung ist egal.
 - **Kreuzen**: hoch und um die Luvtonne herum (Wenden), zurück und um die Leetonne herum (Halse)
 - **Bojen sammeln**: wer zuerst da ist, bekommt den Punkt. Die Zahl der Tonnen (1 bis 6) ist einstellbar.
+- **Kielwasser malen** (seit 20.12.2026): Auf dem Wasser liegt eine Form (Stern, Dreieck, Raute, Haus vom Nikolaus).
+  Jedes Kind verbindet zwei Punkte: Die Linie startet beim Überfahren eines Punkts und ist fertig am Nachbarpunkt,
+  wenn die Spur nah an der Linie blieb (gegen den Wind breiterer Streifen zum Kreuzen). Die Spur bleibt in der Bootsfarbe
+  stehen, 1 Punkt pro Linie. Ist die Form fertig, kommt die nächste. Trainer-Menü: Form wählen, Form neu.
+- **Leuchtfeuer** (seit 20.12.2026): Abend, 8 dunkle Tonnen. Wer eine ganz rundet (Richtung egal), bringt sie zum Leuchten
+  (1 Punkt). Leuchten alle, wird die Bucht hell und es gibt neue Tonnen. Trainer-Menü: „Tonnen gehen wieder aus“
+  (an: nach 60 s geht eine Tonne aus). Tonne berühren gibt wie überall einen Strafkringel (wenn Regeln an).
 - **Fangen**: die Jäger sind 10 % schneller, die Zahl der Jäger ist einstellbar. Wer gefangen wird, jagt weiter.
 - **Dem Lotsen nach**: ein Computer-Boot fährt vor, wer in seinem Kielwasser bleibt, sammelt Punkte
 - **Ausweichen**: immer zwei Boote werden auf Kollisionskurs gesetzt. Drei Regeln: Wind von Backbord
@@ -94,7 +101,7 @@ stärker – und der Bug rutscht zur Seite weg, damit niemand hängen bleibt. Da
   die rechte an Backbord). Gezählt wird, sobald man nach dem Tor außen an einer der Tonnen wieder nach oben fährt
   (seit 28.11. auch dann, wenn man vorher im Tor gekringelt oder gewendet hat). Eine Tonne zählt nur, wenn man wirklich außen herum fährt. Bei eingeschalteten Strafkringeln
   ist um jede Bahnmarke die Zone mit drei Bootslängen eingezeichnet. Die Startlinie liegt mitten im Kurs (Luvtonne ganz oben, Leetonne bzw. Leetor ganz unten), so nutzt die Bahn das ganze Feld. Start- und Zielbojen zählen nur beim Starten und beim Zieldurchgang als Tonnen. Die Kurse sind für Wind von oben ausgelegt.
-- **Ballonjagd**: jedes Boot startet mit 3 Ballons, auf dem Wasser treiben weitere. Wer einem anderen Boot
+- **Ballonjagd** (seit 20.12.2026 nicht mehr im Menü, nur noch mit `?mode=ballon`): jedes Boot startet mit 3 Ballons, auf dem Wasser treiben weitere. Wer einem anderen Boot
   2 Sekunden lang den Wind nimmt (es liegt im eingezeichneten Windschatten), schnappt sich einen Ballon.
   Wer abgedeckt wird, bekommt auch wirklich weniger Wind. Niemand scheidet aus, höchstens 5 Ballons,
   wer mehr als 3 hat, verliert alle 30 s einen (platzt).
