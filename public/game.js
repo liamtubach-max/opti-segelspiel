@@ -657,14 +657,31 @@
   // ganz durch, gilt der Dreher überall (dann drehen auch Laylines und Windanzeige mit).
   var FRONT = { v: 55, band: 160 };
   function frontHalf(F) { var a = F ? F.ang : state.wind.dir; return 0.5 * (Math.abs(W.w * Math.sin(a)) + Math.abs(W.h * Math.cos(a))); } // halbe Feldlänge in Windrichtung
+  // Die Kante ist nicht gerade (20.12.2026, Liam: „etwas zu gerade“): vier Wellen mit zufälliger Lage, ein bis zwei
+  // einzelne Zungen oder Buchten und eine leichte Schräge. So kommt der Dreher an einer Stelle früher (Zunge) und an einer anderen später (Bucht).
+  function frontOff(F, c) {
+    var o = F.tilt * c;
+    for (var i = 0; i < F.w.length; i++) o += F.w[i][0] * Math.sin(c * F.w[i][1] + F.w[i][2]);
+    for (i = 0; i < F.bumps.length; i++) { var u = (c - F.bumps[i][0]) / F.bumps[i][2]; o += F.bumps[i][1] * Math.exp(-u * u); }
+    return o;
+  }
   function frontPassed(F, x, y) {
-    var pa = (x - W.w / 2) * -Math.sin(F.ang) + (y - W.h / 2) * Math.cos(F.ang);
-    var k = clamp((F.d - pa) / FRONT.band + 0.5, 0, 1);
+    var dx = x - W.w / 2, dy = y - W.h / 2, sa = Math.sin(F.ang), ca = Math.cos(F.ang);
+    var pa = dx * -sa + dy * ca, pc = dx * ca + dy * sa;
+    var k = clamp((F.d + frontOff(F, pc) - pa) / FRONT.band + 0.5, 0, 1);
     return k * k * (3 - 2 * k);
   }
   function sendFront(turn) {
     if (Math.abs(turn) < 0.5 * D) return;
-    state.fronts.push({ ang: state.wind.dir, d: -frontHalf() - FRONT.band, turn: turn });
+    var R = Math.random, P = 2 * Math.PI;
+    var w = [[55 + R() * 55, P / (900 + R() * 600), R() * P], [28 + R() * 30, P / (380 + R() * 180), R() * P],
+      [12 + R() * 12, P / (150 + R() * 80), R() * P], [5 + R() * 6, P / (70 + R() * 30), R() * P]];
+    var half = 0.5 * Math.sqrt(W.w * W.w + W.h * W.h), tilt = (R() - 0.5) * 0.3, max = half * Math.abs(tilt);
+    // dazu ein bis zwei einzelne Zungen oder Buchten
+    var bumps = [];
+    for (var i = 0, nb = 1 + Math.floor(R() * 2); i < nb; i++) bumps.push([(R() - 0.5) * 1.6 * half, (R() < 0.5 ? -1 : 1) * (70 + R() * 80), 120 + R() * 160]);
+    w.forEach(function (q) { max += q[0]; }); bumps.forEach(function (q) { max += Math.abs(q[1]); });
+    state.fronts.push({ ang: state.wind.dir, d: -frontHalf() - FRONT.band - max, turn: turn, w: w, bumps: bumps, tilt: tilt, max: max });
   }
 
   // ------------------------------------------------------------------ Computer-Boote
@@ -1605,7 +1622,7 @@
     for (var fi = state.fronts.length - 1; fi >= 0; fi--) {
       var F = state.fronts[fi];
       F.d += FRONT.v * dt;
-      if (F.d > frontHalf(F) + FRONT.band) {
+      if (F.d > frontHalf(F) + FRONT.band + F.max) {
         var WS = state.ws; if (WS) WS.big += F.turn;
         state.shift += F.turn; state.wind.dir = wrap(state.wind.base + state.shift);
         state.fronts.splice(fi, 1);
@@ -2097,19 +2114,27 @@
     for (var i = 0; i < state.fronts.length; i++) {
       var F = state.fronts[i], B = FRONT.band;
       ctx.save(); ctx.translate(W.w / 2, W.h / 2); ctx.rotate(F.ang);
-      var gr = ctx.createLinearGradient(0, F.d - B, 0, F.d + B * 0.6);
-      gr.addColorStop(0, 'rgba(6,36,74,0)'); gr.addColorStop(0.55, 'rgba(6,36,74,.26)'); gr.addColorStop(0.75, 'rgba(6,36,74,.18)'); gr.addColorStop(1, 'rgba(6,36,74,0)');
-      ctx.fillStyle = gr; ctx.fillRect(-half, F.d - B, 2 * half, B * 1.6);
+      // weiche dunkle Kante: 8 ineinander liegende wellige Bänder, zur Mitte hin dunkler (bis 0,28)
+      var xs = [], ys = [], x, j;
+      for (x = -half; x <= half + 25; x += 25) { xs.push(x); ys.push(F.d + frontOff(F, x) - 0.1 * B); }
+      ctx.fillStyle = 'rgba(6,36,74,.035)';
+      for (var L = 1; L <= 8; L++) {
+        var up = 0.9 * B * L / 8, dn = 0.7 * B * L / 8;
+        ctx.beginPath(); ctx.moveTo(xs[0], ys[0] - up);
+        for (j = 1; j < xs.length; j++) ctx.lineTo(xs[j], ys[j] - up);
+        for (j = xs.length - 1; j >= 0; j--) ctx.lineTo(xs[j], ys[j] + dn);
+        ctx.closePath(); ctx.fill();
+      }
       // Kräusel (fest verteilt, damit sie nicht flackern)
       ctx.fillStyle = 'rgba(255,255,255,.2)';
-      for (var x = -half, n = 0; x < half; x += 23, n++) {
+      for (var n = 0, x = -half; x < half; x += 23, n++) {
         var off = ((n * 37) % 11) / 11 * B * 0.9 - B * 0.6;
-        ctx.save(); ctx.translate(x, F.d + off); ctx.rotate(F.turn); ctx.fillRect(-1, 0, 2, 10 + (n * 13) % 12); ctx.restore();
+        ctx.save(); ctx.translate(x, F.d + frontOff(F, x) + off); ctx.rotate(F.turn); ctx.fillRect(-1, 0, 2, 10 + (n * 13) % 12); ctx.restore();
       }
       // Pfeile in der neuen Richtung
       ctx.fillStyle = 'rgba(255,255,255,.55)';
       for (var px = -half + 160; px < half; px += 320) {
-        ctx.save(); ctx.translate(px, F.d - B * 0.15); ctx.rotate(F.turn);
+        ctx.save(); ctx.translate(px, F.d + frontOff(F, px) - B * 0.15); ctx.rotate(F.turn);
         ctx.fillRect(-3, -26, 6, 34);
         ctx.beginPath(); ctx.moveTo(-13, 6); ctx.lineTo(13, 6); ctx.lineTo(0, 24); ctx.closePath(); ctx.fill();
         ctx.restore();
