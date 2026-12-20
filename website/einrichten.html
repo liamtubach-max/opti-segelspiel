@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Einrichten – Opti-Segelspiel</title>
+<meta name="description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend: am Beamer, gesteuert mit Handy oder Opti-Fernbedienung. Für Vereine zum Selbst-Einrichten.">
+<meta property="og:title" content="Opti-Segelspiel – Segeln lernen am Beamer">
+<meta property="og:description" content="Kostenloses Segel-Lernspiel für die Opti-Jugend. Jedes Kind steuert sein Boot mit Pinne und Schot.">
+<meta property="og:image" content="bilder/regatta.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M15 3v20H6z' fill='%23f5c04a'/%3E%3Cpath d='M17 7l8 16h-8z' fill='%23fff'/%3E%3Cpath d='M4 25h24l-3 4H7z' fill='%232b7fc0'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 3v20H6z" fill="#f5c04a"/><path d="M17 7l8 16h-8z" fill="#fff"/><path d="M4 25h24l-3 4H7z" fill="#2b7fc0"/></svg><span>Opti-Segelspiel</span></a>
+  <nav class="nav">
+    <a href="./">Spiel</a>
+    <a href="./#ausprobieren">Ausprobieren</a>
+    <a href="einrichten.html" aria-current="page">Einrichten</a>
+    <a href="fernbedienung.html">Fernbedienung</a>
+    <a href="hilfe.html">Hilfe</a>
+  </nav>
+</div></header>
+
+<div class="page-head"><div class="wrap narrow">
+  <h1>Einrichten</h1>
+  <p>Zuerst am Laptop ausprobieren, dann fest auf einem Raspberry Pi. Ihr braucht dafür keine Programmier-Kenntnisse.</p>
+  <div class="toc"><a href="#laptop">Am Laptop ausprobieren</a><a href="#pi">Raspberry Pi im Verein</a><a href="#training">Im Training</a><a href="#netz">WLAN</a><a href="#update">Updates</a></div>
+</div></div>
+
+<section><div class="wrap narrow"><article>
+
+<h2 id="laptop">Am Laptop ausprobieren (10 Minuten)</h2>
+<p>Ihr braucht nur einen Laptop und ein paar Handys. Die Handys müssen im selben WLAN sein wie der Laptop.</p>
+<div class="steps">
+  <div class="step"><h3>Herunterladen</h3>
+    <p><a class="btn blue" href="https://github.com/liamtubach-max/opti-segelspiel/releases/latest/download/Opti-Segelspiel-Windows.zip">⬇ Opti-Segelspiel für Windows</a></p>
+    <p>Alles ist drin, auch Node.js. Ihr müsst nichts installieren.</p></div>
+  <div class="step"><h3>Entpacken und starten</h3>
+    <p>Rechtsklick auf die Zip-Datei, <b>Alle extrahieren</b>. Im neuen Ordner <code>start.bat</code> doppelklicken. Der Browser öffnet das Spiel.</p>
+    <p>Windows warnt beim ersten Start vielleicht („Der Computer wurde durch Windows geschützt“): <b>Weitere Informationen</b>, dann <b>Trotzdem ausführen</b>. Fragt die Firewall, erlaubt den Zugriff für <b>private Netzwerke</b>. Sonst kommen die Handys nicht durch.</p></div>
+  <div class="step"><h3>Beamer und Handys</h3>
+    <p>Laptop an den Beamer, <kbd>F</kbd> für Vollbild. <kbd>Q</kbd> zeigt den QR-Code. Die Kinder scannen ihn und geben ihren Namen ein.</p></div>
+  <div class="step"><h3>Trainer-Menü</h3>
+    <p><kbd>T</kbd> am Laptop öffnet das Trainer-Menü. Am Trainer-Handy geht es auch: die Adresse aus dem Startfenster mit <code>/t</code> am Ende öffnen.</p></div>
+</div>
+<details><summary>Mac oder Linux</summary>
+  <ol><li><a href="https://nodejs.org">Node.js</a> installieren (LTS-Version).</li>
+  <li><a href="https://github.com/liamtubach-max/opti-segelspiel/archive/refs/heads/main.zip">Spiel als Zip</a> laden und entpacken.</li>
+  <li>Im Ordner ein Terminal öffnen und <code>node server.js</code> eingeben. Dann <code>http://localhost:8080</code> im Browser öffnen.</li></ol>
+</details>
+
+<h2 id="pi">Fest im Verein: Raspberry Pi 5</h2>
+<p>Der Pi hängt fest am Beamer. Strom an, das Spiel startet von selbst. Bedient wird alles vom Trainer-Handy aus, ohne Tastatur.</p>
+<h3>Das braucht ihr</h3>
+<table>
+  <tr><th>Teil</th><th>Hinweis</th></tr>
+  <tr><td>Raspberry Pi 5 (2 GB reichen)</td><td>mit Active Cooler. Ein Pi 4 läuft wahrscheinlich auch, ist aber noch nicht getestet.</td></tr>
+  <tr><td>offizielles 27-W-Netzteil</td><td>schwächere Netzteile machen Ärger</td></tr>
+  <tr><td>microSD-Karte ab 16 GB</td><td></td></tr>
+  <tr><td>Kabel Micro-HDMI auf HDMI</td><td>zum Beamer</td></tr>
+  <tr><td>Gehäuse</td><td>am besten mit Ein-/Aus-Knopf</td></tr>
+</table>
+<div class="steps">
+  <div class="step"><h3>Karte beschreiben</h3>
+    <p>Am Laptop den <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a> öffnen. <b>Raspberry Pi OS (64-bit)</b> wählen, nicht „Lite“. In den Einstellungen eintragen: Hostname <code>opti</code>, Benutzer, Passwort, euer WLAN. SSH einschalten. Karte schreiben.</p></div>
+  <div class="step"><h3>Pi starten</h3>
+    <p>Karte in den Pi, Strom an. Am Pi das Terminal öffnen, oder vom Laptop aus: <code>ssh &lt;Benutzer&gt;@opti.local</code></p></div>
+  <div class="step"><h3>Spiel installieren</h3>
+    <p>Diese Zeile eingeben und warten, bis „Fertig“ dasteht:</p>
+    <pre><code>curl -fsSL https://raw.githubusercontent.com/liamtubach-max/opti-segelspiel/main/pi/install.sh | sudo bash</code></pre>
+    <p>Danach <code>sudo reboot</code>. Ab jetzt startet das Spiel immer von selbst im Vollbild.</p></div>
+  <div class="step"><h3>Vereins-WLAN eintragen</h3>
+    <p>Habt ihr den Pi zu Hause eingerichtet? Dann am Trainer-Handy <code>http://opti.local/t</code> öffnen, Reiter <b>Pi</b>, <b>WLAN eintragen</b>. Im Verein verbindet er sich dann von selbst.</p></div>
+</div>
+<p>Mehr Einzelheiten (Ausschalten, Bildschirm, eigener Taster) stehen in der <a href="https://github.com/liamtubach-max/opti-segelspiel/blob/main/pi/ANLEITUNG.md">ausführlichen Pi-Anleitung</a>.</p>
+<div class="warn"><b>Warnung:</b> Den Stecker erst ziehen, wenn die Lampe am Pi rot leuchtet. Sonst kann die SD-Karte kaputtgehen. Ausschalten: Knopf am Pi einmal kurz drücken oder im Trainer-Menü, Reiter <b>Pi</b>, <b>Ausschalten</b>.</div>
+
+<h2 id="training">Im Training</h2>
+<ol>
+  <li>Trainer-Handy ins WLAN, <code>http://opti.local/t</code> öffnen. Tipp: Lesezeichen anlegen oder einen QR-Aufkleber aufs Pi-Gehäuse kleben.</li>
+  <li>Reiter <b>Ansicht</b>, <b>QR-Code</b> einschalten. Die Kinder scannen ihn mit dem Handy.</li>
+  <li>Übung wählen und los. Wind, Böen, Regeln und Hilfen stellt ihr in den anderen Reitern ein.</li>
+</ol>
+<div class="note">Das Trainer-Menü hat noch keine PIN. Wer im selben WLAN die Adresse kennt, kann es öffnen.</div>
+
+<h2 id="netz">WLAN</h2>
+<p>Am einfachsten sind Pi und Handys im normalen Vereins-WLAN. Geht das nicht, macht der Pi ein eigenes WLAN auf:</p>
+<ul>
+  <li>Findet der Pi etwa 1 Minute lang kein bekanntes WLAN, startet er sein eigenes: Name <code>Opti-Segelspiel</code>, Passwort <code>optisegeln</code>. Am Beamer steht dann, wie das Trainer-Handy hineinkommt.</li>
+  <li>Öffnet der QR-Code keine Seite, obwohl das Handy im richtigen WLAN ist? Dann trennt der Router die Geräte voneinander (oft in Gast-WLANs). Nehmt dann das eigene WLAN vom Pi.</li>
+</ul>
+
+<h2 id="update">Updates</h2>
+<p>Neue Versionen holt sich der Pi von hier. Im Trainer-Menü, Reiter <b>Pi</b>: <b>Nach Update suchen</b>, dann <b>Installieren</b>. Startet eine neue Version nicht, läuft nach spätestens 1 Minute wieder die alte. Punkte und Kalibrierung bleiben erhalten.</p>
+<p>Am Laptop: neue Windows-Zip laden und den alten Ordner ersetzen.</p>
+
+</article></div></section>
+<footer><div class="wrap">
+  <div>Opti-Segelspiel · SVK-Jugend · <a href="https://github.com/liamtubach-max/opti-segelspiel">GitHub</a></div>
+  <div><a href="einrichten.html">Einrichten</a> · <a href="fernbedienung.html">Fernbedienung</a> · <a href="hilfe.html">Hilfe</a></div>
+</div></footer>
+
+</body>
+</html>

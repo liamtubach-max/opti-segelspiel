@@ -1,0 +1,66 @@
+# Wird die Version in package.json erhöht, entsteht ein GitHub-Release mit
+#  - Opti-Segelspiel-Windows.zip (Spiel mit eingebautem Node.js, nichts zu installieren)
+#  - Opti-Fernbedienung-3D-Dateien.zip (STL und STEP, frisch aus den CadQuery-Skripten in hardware/cad)
+# In Pull Requests werden beide Dateien nur zum Prüfen gebaut (unter "Artifacts" des Laufs).
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  pull_request:
+    paths: [start.bat, hardware/**, .github/workflows/release.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version lesen
+        id: v
+        run: |
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Gibt es das Release schon?
+        id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.v.outputs.version }}" >/dev/null 2>&1; then echo "yes=1" >> "$GITHUB_OUTPUT"; else echo "yes=0" >> "$GITHUB_OUTPUT"; fi
+      - name: Windows-Paket bauen
+        if: steps.exists.outputs.yes == '0' || github.event_name == 'pull_request'
+        run: |
+          NODE_VER=$(curl -fsSL https://nodejs.org/dist/index.json | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const l=JSON.parse(d).find(r=>r.lts&&r.version.startsWith('v22.'));console.log(l.version)})")
+          echo "Node.js $NODE_VER"
+          curl -fsSLO "https://nodejs.org/dist/$NODE_VER/node-$NODE_VER-win-x64.zip"
+          curl -fsSL "https://nodejs.org/dist/$NODE_VER/SHASUMS256.txt" | grep " node-$NODE_VER-win-x64.zip\$" | sha256sum -c -
+          mkdir -p pkg/Opti-Segelspiel/node
+          unzip -q -j "node-$NODE_VER-win-x64.zip" "node-$NODE_VER-win-x64/node.exe" "node-$NODE_VER-win-x64/LICENSE" -d pkg/Opti-Segelspiel/node
+          cp -r public node_modules firmware server.js optis.js system.js auslastung.js package.json package-lock.json start.bat LICENSE README.md pkg/Opti-Segelspiel/
+          (cd pkg && zip -qr ../Opti-Segelspiel-Windows.zip Opti-Segelspiel)
+      - uses: actions/setup-python@v5
+        if: steps.exists.outputs.yes == '0' || github.event_name == 'pull_request'
+        with:
+          python-version: '3.12'
+      - name: 3D-Dateien bauen
+        if: steps.exists.outputs.yes == '0' || github.event_name == 'pull_request'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core libgl1 >/dev/null
+          pip install -q cadquery
+          bash hardware/build.sh "$PWD/Opti-Fernbedienung-3D-Dateien.zip"
+      - name: Zum Prüfen hochladen (Pull Request)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: downloads
+          path: |
+            Opti-Segelspiel-Windows.zip
+            Opti-Fernbedienung-3D-Dateien.zip
+      - name: Release anlegen
+        if: steps.exists.outputs.yes == '0' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.v.outputs.version }}" Opti-Segelspiel-Windows.zip Opti-Fernbedienung-3D-Dateien.zip \
+            --title "Version ${{ steps.v.outputs.version }}" \
+            --notes "Windows: Opti-Segelspiel-Windows.zip laden, entpacken, start.bat doppelklicken. Raspberry Pi: Update im Trainer-Menü. Anleitung: https://liamtubach-max.github.io/opti-segelspiel/"

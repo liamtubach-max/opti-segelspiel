@@ -402,7 +402,7 @@
   // ------------------------------------------------------------------ Netzwerk
   var ws = null, version = '';
   function connect() {
-    if (location.protocol === 'file:') return; // direkt als Datei geöffnet: nur Tastatur-/Computer-Boote
+    if (location.protocol === 'file:' || /[?&]offline=1/.test(location.search)) return; // als Datei oder als Demo auf der Website: nur Tastatur-/Computer-Boote
     try {
       ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/?role=display');
     } catch (e) { setTimeout(connect, 1500); return; }
@@ -549,7 +549,7 @@
   var infoTimer = 0;
   function loadInfo() {
     clearTimeout(infoTimer);
-    if (location.protocol === 'file:') { $('url').textContent = 'Server nicht gestartet'; return; }
+    if (location.protocol === 'file:' || /[?&]offline=1/.test(location.search)) { $('url').textContent = 'Demo ohne Server'; return; }
     fetch('/info').then(function (r) { return r.json(); }).then(function (j) {
       joinInfo.addrs = j.addresses || []; joinInfo.port = j.port; joinInfo.wifi = j.wifi || null; grob.hz = j.hz || 0;
       if (joinInfo.addrs.length) {
