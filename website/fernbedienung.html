@@ -43,7 +43,6 @@
   <tr><td>1</td><td>ESP32-C3 SuperMini</td><td>mit USB-C-Buchse</td></tr>
   <tr><td>1</td><td>Drehpoti ALPS RK09L1140A2U, 10 kΩ</td><td>Pinne</td></tr>
   <tr><td>1</td><td>Schiebepoti TRU F3031N, 10 kΩ linear</td><td>Schot</td></tr>
-  <tr><td>1</td><td>Elko 1000 µF / 16 V, 10 × 16 mm</td><td>puffert die Spannung</td></tr>
   <tr><td>1</td><td>USB-Kabel USB-A auf USB-C, 3 m</td><td>z. B. LogiLink CU0255 (der Stecker passt genau in die Führung)</td></tr>
   <tr><td>4</td><td>Senkkopfschraube M3 × 8 + Einschmelzmutter M3 × 4 × 5</td><td>Deck an Rumpf</td></tr>
   <tr><td>2</td><td>Senkkopfschraube M2 × 4</td><td>Schiebepoti ans Deck</td></tr>
@@ -79,12 +78,11 @@ OPTI_NAMEN="Tim,Emma,Lukas" python opti_fernbedienung.py</code></pre>
   <tr><td>Gelb</td><td>GPIO 3</td><td>mittlerer Anschluss Drehpoti (Pinne)</td></tr>
   <tr><td>Grün</td><td>GPIO 4</td><td>mittlerer Anschluss Schiebepoti (Schot)</td></tr>
 </table>
-<p>Wie herum die äußeren Anschlüsse liegen, ist egal. Das klärt später die Kalibrierung. Den Elko lötet ihr zwischen 5V (+) und G (−), der Streifen am Elko zeigt zu G.</p>
+<p>Wie herum die äußeren Anschlüsse liegen, ist egal. Das klärt später die Kalibrierung.</p>
 <ol>
   <li>Einschmelzmuttern mit dem Lötkolben in die 4 Säulen unter dem Deck drücken.</li>
   <li>Schiebepoti mit 2 × M2 × 4 von oben ans Deck schrauben. Drehpoti mit seiner Mutter festziehen, die Nase zeigt nach vorn.</li>
   <li>ESP32-C3 in den Rumpf legen, USB-Buchse zum Bug. Er wird ohne Kleben gehalten: vorn von der Steckerführung, hinten von zwei Stützen am Deck.</li>
-  <li>Elko liegend in den Sattel unter dem Schiebepoti legen.</li>
   <li>Deck aufsetzen und von unten mit 4 × M3 × 8 festschrauben.</li>
   <li>Pinne auf die Welle drücken, Schotknopf auf die Nase, die 2 Anschläge hinten in die Löcher stecken.</li>
 </ol>
