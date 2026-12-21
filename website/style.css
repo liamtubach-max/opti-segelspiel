@@ -43,7 +43,7 @@ pre code { background: none; border: 0; padding: 0; color: inherit; }
 .top .wrap { display: flex; align-items: center; gap: 22px; height: 60px; }
 .brand { color: #fff; font-weight: 800; text-decoration: none; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .brand svg { width: 28px; height: 28px; }
-.nav { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; }
+.nav { display: flex; gap: 4px; margin-left: auto; min-width: 0; }
 .nav a { color: #cfe0f0; text-decoration: none; padding: 7px 11px; border-radius: 8px; font-size: .95rem; white-space: nowrap; }
 .nav a:hover, .nav a[aria-current] { background: rgba(255,255,255,.12); color: #fff; }
 
@@ -101,7 +101,7 @@ section.alt .card { border-color: #dbe7f2; }
 .shot figcaption b { color: var(--ink); }
 
 /* Schritte */
-.steps { counter-reset: s; display: grid; gap: 18px; }
+.steps { counter-reset: s; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .step { position: relative; padding: 20px 22px 20px 74px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); }
 .step::before {
   counter-increment: s; content: counter(s);
@@ -151,8 +151,21 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 30px; justify-content: 
 @media (max-width: 600px) {
   .g2, .g3, .g4 { grid-template-columns: 1fr; }
   section { padding: 50px 0; }
-  .step { padding-left: 64px; }
+  .step { padding: 16px 16px 16px 58px; }
+  .step::before { left: 12px; top: 14px; width: 34px; height: 34px; }
+  /* Handy (21.12.2026, Liam: Seite zu breit): Menü in zwei Zeilen, lange Wörter und Befehle umbrechen */
+  .top .wrap { height: auto; padding-top: 8px; padding-bottom: 8px; gap: 10px; }
+  .nav { flex-wrap: wrap; justify-content: flex-end; gap: 2px; }
+  .nav a { padding: 6px 8px; font-size: .9rem; }
+  table { font-size: .85rem; }
+  th, td { padding: 8px 6px; }
+  td, th, p, li { overflow-wrap: anywhere; hyphens: auto; }
+  code { overflow-wrap: anywhere; }
+  .page-head { padding: 32px 0 28px; }
 }
+/* Sicherheitsnetz: nichts darf breiter werden als der Bildschirm */
+html, body { overflow-x: hidden; }
+pre { max-width: 100%; }
 
 /* Video und Handys */
 video.clip { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--r); background: var(--sea); box-shadow: 0 16px 44px rgba(11,37,64,.25); display: block; }
